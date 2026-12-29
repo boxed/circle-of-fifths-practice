@@ -6567,6 +6567,7 @@ var $author$project$Main$update = F2(
 				return _Utils_Tuple2(model, $elm$core$Platform$Cmd$none);
 		}
 	});
+var $elm$html$Html$a = _VirtualDom_node('a');
 var $elm$json$Json$Encode$string = _Json_wrap;
 var $elm$html$Html$Attributes$stringProperty = F2(
 	function (key, string) {
@@ -6577,8 +6578,19 @@ var $elm$html$Html$Attributes$stringProperty = F2(
 	});
 var $elm$html$Html$Attributes$class = $elm$html$Html$Attributes$stringProperty('className');
 var $elm$html$Html$div = _VirtualDom_node('div');
+var $elm$html$Html$Attributes$download = function (fileName) {
+	return A2($elm$html$Html$Attributes$stringProperty, 'download', fileName);
+};
+var $elm$html$Html$footer = _VirtualDom_node('footer');
 var $elm$html$Html$h1 = _VirtualDom_node('h1');
+var $elm$html$Html$h2 = _VirtualDom_node('h2');
 var $elm$html$Html$header = _VirtualDom_node('header');
+var $elm$html$Html$Attributes$href = function (url) {
+	return A2(
+		$elm$html$Html$Attributes$stringProperty,
+		'href',
+		_VirtualDom_noJavaScriptUri(url));
+};
 var $elm$html$Html$p = _VirtualDom_node('p');
 var $author$project$Main$scoreText = function (model) {
 	var left = function () {
@@ -6602,7 +6614,6 @@ var $elm$virtual_dom$VirtualDom$attribute = F2(
 			_VirtualDom_noJavaScriptOrHtmlUri(value));
 	});
 var $elm$html$Html$Attributes$attribute = $elm$virtual_dom$VirtualDom$attribute;
-var $elm$html$Html$h2 = _VirtualDom_node('h2');
 var $elm$html$Html$main_ = _VirtualDom_node('main');
 var $author$project$Theory$degreeName = F2(
 	function (mode, degree) {
@@ -6698,27 +6709,33 @@ var $author$project$Card$prompt = function (card) {
 var $author$project$Main$typingHint = function (card) {
 	return $author$project$Main$asksForSignature(card) ? 'Or type it, like 3# or 2b, then press Enter.' : 'Or type it, like f# or bb, then press Enter.';
 };
-var $elm$svg$Svg$Attributes$class = _VirtualDom_attribute('class');
+var $author$project$Markup$attr = $elm$core$Tuple$pair;
 var $author$project$Circle$compactSignature = function (count) {
 	return (!count) ? '0' : ((count > 0) ? ($elm$core$String$fromInt(count) + '♯') : ($elm$core$String$fromInt(-count) + '♭'));
 };
-var $elm$svg$Svg$Attributes$dy = _VirtualDom_attribute('dy');
-var $elm$svg$Svg$text = $elm$virtual_dom$VirtualDom$text;
-var $elm$svg$Svg$trustedNode = _VirtualDom_nodeNS('http://www.w3.org/2000/svg');
-var $elm$svg$Svg$text_ = $elm$svg$Svg$trustedNode('text');
+var $author$project$Markup$Node = F3(
+	function (a, b, c) {
+		return {$: 0, a: a, b: b, c: c};
+	});
+var $author$project$Markup$node = $author$project$Markup$Node;
+var $author$project$Markup$Text = function (a) {
+	return {$: 1, a: a};
+};
+var $author$project$Markup$text = $author$project$Markup$Text;
 var $author$project$Circle$center = F2(
 	function (revealed, card) {
 		var label = function (key) {
-			return A2(
-				$elm$svg$Svg$text_,
+			return A3(
+				$author$project$Markup$node,
+				'text',
 				_List_fromArray(
 					[
-						$elm$svg$Svg$Attributes$class('circle-center'),
-						$elm$svg$Svg$Attributes$dy('0.35em')
+						A2($author$project$Markup$attr, 'class', 'circle-center'),
+						A2($author$project$Markup$attr, 'dy', '0.35em')
 					]),
 				_List_fromArray(
 					[
-						$elm$svg$Svg$text(
+						$author$project$Markup$text(
 						$author$project$Circle$compactSignature(
 							$author$project$Theory$signature(key)))
 					]));
@@ -6729,9 +6746,9 @@ var $author$project$Circle$center = F2(
 				return label(key);
 			case 3:
 				var key = card.a;
-				return revealed ? label(key) : $elm$svg$Svg$text('');
+				return revealed ? label(key) : $author$project$Markup$text('');
 			default:
-				return $elm$svg$Svg$text('');
+				return $author$project$Markup$text('');
 		}
 	});
 var $author$project$Theory$position = function (key) {
@@ -6794,8 +6811,12 @@ var $author$project$Circle$question = function (card) {
 			return _List_Nil;
 	}
 };
-var $elm$svg$Svg$Attributes$d = _VirtualDom_attribute('d');
-var $elm$svg$Svg$Attributes$fill = _VirtualDom_attribute('fill');
+var $elm$core$String$fromFloat = _String_fromNumber;
+var $elm$core$Basics$round = _Basics_round;
+var $author$project$Circle$coordinate = function (value) {
+	return $elm$core$String$fromFloat(
+		$elm$core$Basics$round(value * 10) / 10);
+};
 var $elm$core$List$filter = F2(
 	function (isGood, list) {
 		return A3(
@@ -6807,9 +6828,6 @@ var $elm$core$List$filter = F2(
 			_List_Nil,
 			list);
 	});
-var $elm$svg$Svg$Attributes$fontSize = _VirtualDom_attribute('font-size');
-var $elm$core$String$fromFloat = _String_fromNumber;
-var $elm$svg$Svg$g = $elm$svg$Svg$trustedNode('g');
 var $author$project$Circle$hue = function (hour) {
 	var light = '#ffffff';
 	var dark = '#1d1430';
@@ -6840,23 +6858,24 @@ var $author$project$Circle$hue = function (hour) {
 			return _Utils_Tuple2('#a3283f', light);
 	}
 };
-var $elm$svg$Svg$tspan = $elm$svg$Svg$trustedNode('tspan');
-var $elm$svg$Svg$Attributes$x = _VirtualDom_attribute('x');
 var $author$project$Circle$labelLines = F2(
 	function (x, label) {
 		var line = F2(
 			function (dy, content) {
-				return A2(
-					$elm$svg$Svg$tspan,
+				return A3(
+					$author$project$Markup$node,
+					'tspan',
 					_List_fromArray(
 						[
-							$elm$svg$Svg$Attributes$x(
-							$elm$core$String$fromFloat(x)),
-							$elm$svg$Svg$Attributes$dy(dy)
+							A2(
+							$author$project$Markup$attr,
+							'x',
+							$author$project$Circle$coordinate(x)),
+							A2($author$project$Markup$attr, 'dy', dy)
 						]),
 					_List_fromArray(
 						[
-							$elm$svg$Svg$text(content)
+							$author$project$Markup$text(content)
 						]));
 			});
 		var _v0 = A2($elm$core$String$split, '/', label);
@@ -6894,7 +6913,6 @@ var $author$project$Circle$labelSize = F2(
 			return 16;
 		}
 	});
-var $elm$svg$Svg$path = $elm$svg$Svg$trustedNode('path');
 var $elm$core$Basics$cos = _Basics_cos;
 var $elm$core$Basics$pi = _Basics_pi;
 var $elm$core$Basics$degrees = function (angleInDegrees) {
@@ -6916,7 +6934,7 @@ var $author$project$Circle$sector = F3(
 				var _v0 = A2($author$project$Circle$polar, radius, angle + offset);
 				var x = _v0.a;
 				var y = _v0.b;
-				return $elm$core$String$fromFloat(x) + (' ' + $elm$core$String$fromFloat(y));
+				return $author$project$Circle$coordinate(x) + (' ' + $author$project$Circle$coordinate(y));
 			});
 		var arc = F3(
 			function (radius, sweep, end) {
@@ -6950,7 +6968,6 @@ var $author$project$Circle$usualLabel = F2(
 		};
 		return (hour < 6) ? name(hour) : ((hour === 6) ? (name(6) + ('/' + name(-6))) : name(hour - 12));
 	});
-var $elm$svg$Svg$Attributes$y = _VirtualDom_attribute('y');
 var $author$project$Circle$slice = F4(
 	function (showLabel, marks, mode, hour) {
 		var mark = $elm$core$List$head(
@@ -6985,35 +7002,50 @@ var $author$project$Circle$slice = F4(
 		var _v4 = $author$project$Circle$hue(hour);
 		var color = _v4.a;
 		var ink = _v4.b;
-		return A2(
-			$elm$svg$Svg$g,
+		return A3(
+			$author$project$Markup$node,
+			'g',
 			_List_fromArray(
 				[
-					$elm$svg$Svg$Attributes$class(
+					A2(
+					$author$project$Markup$attr,
+					'class',
 					isMarked ? 'slice marked' : 'slice')
 				]),
 			_List_fromArray(
 				[
-					A2(
-					$elm$svg$Svg$path,
+					A3(
+					$author$project$Markup$node,
+					'path',
 					_List_fromArray(
 						[
-							$elm$svg$Svg$Attributes$d(
+							A2(
+							$author$project$Markup$attr,
+							'd',
 							A3($author$project$Circle$sector, inner, outer, hour * 30)),
-							$elm$svg$Svg$Attributes$fill(color)
+							A2($author$project$Markup$attr, 'fill', color)
 						]),
 					_List_Nil),
-					A2(
-					$elm$svg$Svg$text_,
+					A3(
+					$author$project$Markup$node,
+					'text',
 					_List_fromArray(
 						[
-							$elm$svg$Svg$Attributes$x(
-							$elm$core$String$fromFloat(middle.a)),
-							$elm$svg$Svg$Attributes$y(
-							$elm$core$String$fromFloat(middle.b)),
-							$elm$svg$Svg$Attributes$fill(
+							A2(
+							$author$project$Markup$attr,
+							'x',
+							$author$project$Circle$coordinate(middle.a)),
+							A2(
+							$author$project$Markup$attr,
+							'y',
+							$author$project$Circle$coordinate(middle.b)),
+							A2(
+							$author$project$Markup$attr,
+							'fill',
 							isMarked ? ink : '#d9d0e6'),
-							$elm$svg$Svg$Attributes$fontSize(
+							A2(
+							$author$project$Markup$attr,
+							'font-size',
 							$elm$core$String$fromInt(
 								A2($author$project$Circle$labelSize, mode, label)))
 						]),
@@ -7056,23 +7088,22 @@ var $author$project$Circle$solution = function (card) {
 				]);
 	}
 };
-var $elm$svg$Svg$svg = $elm$svg$Svg$trustedNode('svg');
-var $elm$svg$Svg$Attributes$viewBox = _VirtualDom_attribute('viewBox');
-var $author$project$Circle$view = F2(
+var $author$project$Circle$markup = F2(
 	function (_v0, card) {
 		var revealed = _v0.co;
 		var labels = _v0.b3;
 		var marks = revealed ? _Utils_ap(
 			$author$project$Circle$question(card),
 			$author$project$Circle$solution(card)) : $author$project$Circle$question(card);
-		return A2(
-			$elm$svg$Svg$svg,
+		return A3(
+			$author$project$Markup$node,
+			'svg',
 			_List_fromArray(
 				[
-					$elm$svg$Svg$Attributes$viewBox('-200 -200 400 400'),
-					$elm$svg$Svg$Attributes$class('circle'),
-					A2($elm$html$Html$Attributes$attribute, 'role', 'img'),
-					A2($elm$html$Html$Attributes$attribute, 'aria-label', 'Circle of fifths')
+					A2($author$project$Markup$attr, 'viewBox', '-200 -200 400 400'),
+					A2($author$project$Markup$attr, 'class', 'circle'),
+					A2($author$project$Markup$attr, 'role', 'img'),
+					A2($author$project$Markup$attr, 'aria-label', 'Circle of fifths')
 				]),
 			_Utils_ap(
 				A2(
@@ -7089,6 +7120,42 @@ var $author$project$Circle$view = F2(
 					[
 						A2($author$project$Circle$center, revealed, card)
 					])));
+	});
+var $elm$virtual_dom$VirtualDom$nodeNS = F2(
+	function (namespace, tag) {
+		return A2(
+			_VirtualDom_nodeNS,
+			namespace,
+			_VirtualDom_noScript(tag));
+	});
+var $elm$svg$Svg$node = $elm$virtual_dom$VirtualDom$nodeNS('http://www.w3.org/2000/svg');
+var $elm$svg$Svg$text = $elm$virtual_dom$VirtualDom$text;
+var $author$project$Markup$toSvg = function (markup) {
+	if (!markup.$) {
+		var name = markup.a;
+		var attributes = markup.b;
+		var children = markup.c;
+		return A3(
+			$elm$svg$Svg$node,
+			name,
+			A2(
+				$elm$core$List$map,
+				function (_v1) {
+					var key = _v1.a;
+					var value = _v1.b;
+					return A2($elm$html$Html$Attributes$attribute, key, value);
+				},
+				attributes),
+			A2($elm$core$List$map, $author$project$Markup$toSvg, children));
+	} else {
+		var content = markup.a;
+		return $elm$svg$Svg$text(content);
+	}
+};
+var $author$project$Circle$view = F2(
+	function (options, card) {
+		return $author$project$Markup$toSvg(
+			A2($author$project$Circle$markup, options, card));
 	});
 var $author$project$Main$Next = {$: 2};
 var $author$project$Card$answerText = function (card) {
@@ -7865,7 +7932,39 @@ var $author$project$Main$view = function (model) {
 							]));
 				}
 			}(),
-				$author$project$Main$viewSettings(model)
+				$author$project$Main$viewSettings(model),
+				A2(
+				$elm$html$Html$footer,
+				_List_Nil,
+				_List_fromArray(
+					[
+						A2(
+						$elm$html$Html$h2,
+						_List_Nil,
+						_List_fromArray(
+							[
+								$elm$html$Html$text('Practice in Anki')
+							])),
+						A2(
+						$elm$html$Html$p,
+						_List_Nil,
+						_List_fromArray(
+							[
+								$elm$html$Html$text('Every question with the same circle, split into decks and tagged so you can pick what to learn.')
+							])),
+						A2(
+						$elm$html$Html$a,
+						_List_fromArray(
+							[
+								$elm$html$Html$Attributes$class('download'),
+								$elm$html$Html$Attributes$href('circle-of-fifths.apkg'),
+								$elm$html$Html$Attributes$download('')
+							]),
+						_List_fromArray(
+							[
+								$elm$html$Html$text('Download Anki deck')
+							]))
+					]))
 			]));
 };
 var $author$project$Main$main = $elm$browser$Browser$element(

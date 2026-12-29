@@ -5,8 +5,8 @@ import Browser.Dom
 import Browser.Events
 import Card exposing (Answer(..), Card, Settings, Verdict(..))
 import Circle
-import Html exposing (Html, button, div, fieldset, h1, h2, header, input, label, legend, main_, p, section, span, text)
-import Html.Attributes exposing (attribute, checked, class, classList, disabled, id, name, type_)
+import Html exposing (Html, a, button, div, fieldset, footer, h1, h2, header, input, label, legend, main_, p, section, span, text)
+import Html.Attributes exposing (attribute, checked, class, classList, disabled, download, href, id, name, type_)
 import Html.Events exposing (onCheck, onClick)
 import Json.Decode as Decode
 import Random
@@ -305,6 +305,11 @@ view model =
                 p [ class "empty" ]
                     [ text "Nothing to practice yet. Pick at least one kind of question below." ]
         , viewSettings model
+        , footer []
+            [ h2 [] [ text "Practice in Anki" ]
+            , p [] [ text "Every question with the same circle, split into decks and tagged so you can pick what to learn." ]
+            , a [ class "download", href "circle-of-fifths.apkg", download "" ] [ text "Download Anki deck" ]
+            ]
         ]
 
 

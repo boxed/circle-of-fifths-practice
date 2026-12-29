@@ -1,4 +1,4 @@
-module Circle exposing (view)
+module Circle exposing (markup, view)
 
 {-| The circle of fifths, major keys outside and minor keys inside.
 
@@ -9,9 +9,7 @@ circle of fifths.
 
 import Card exposing (Card(..))
 import Html exposing (Html)
-import Html.Attributes exposing (attribute)
-import Svg exposing (Svg, g, path, svg, text, text_, tspan)
-import Svg.Attributes as A
+import Markup exposing (Node, attr, node, text)
 import Theory exposing (Key, Mode(..))
 
 
@@ -23,7 +21,12 @@ type alias Mark =
 
 
 view : { labels : Bool, revealed : Bool } -> Card -> Html msg
-view { labels, revealed } card =
+view options card =
+    Markup.toSvg (markup options card)
+
+
+markup : { labels : Bool, revealed : Bool } -> Card -> Node
+markup { labels, revealed } card =
     let
         marks =
             if revealed then
@@ -32,11 +35,11 @@ view { labels, revealed } card =
             else
                 question card
     in
-    svg
-        [ A.viewBox "-200 -200 400 400"
-        , A.class "circle"
-        , attribute "role" "img"
-        , attribute "aria-label" "Circle of fifths"
+    node "svg"
+        [ attr "viewBox" "-200 -200 400 400"
+        , attr "class" "circle"
+        , attr "role" "img"
+        , attr "aria-label" "Circle of fifths"
         ]
         (List.concatMap
             (\mode ->
@@ -109,11 +112,12 @@ solution card =
             [ keyMark key ]
 
 
-center : Bool -> Card -> Svg msg
+center : Bool -> Card -> Node
 center revealed card =
     let
         label key =
-            text_ [ A.class "circle-center", A.dy "0.35em" ]
+            node "text"
+                [ attr "class" "circle-center", attr "dy" "0.35em" ]
                 [ text (compactSignature (Theory.signature key)) ]
     in
     case card of
@@ -143,7 +147,7 @@ compactSignature count =
         String.fromInt -count ++ "♭"
 
 
-slice : Bool -> List Mark -> Mode -> Int -> Svg msg
+slice : Bool -> List Mark -> Mode -> Int -> Node
 slice showLabel marks mode hour =
     let
         mark =
@@ -179,8 +183,8 @@ slice showLabel marks mode hour =
                     , False
                     )
     in
-    g
-        [ A.class
+    node "g"
+        [ attr "class"
             (if isMarked then
                 "slice marked"
 
@@ -188,18 +192,18 @@ slice showLabel marks mode hour =
                 "slice"
             )
         ]
-        [ path [ A.d (sector inner outer (toFloat hour * 30)), A.fill color ] []
-        , text_
-            [ A.x (String.fromFloat (Tuple.first middle))
-            , A.y (String.fromFloat (Tuple.second middle))
-            , A.fill
+        [ node "path" [ attr "d" (sector inner outer (toFloat hour * 30)), attr "fill" color ] []
+        , node "text"
+            [ attr "x" (coordinate (Tuple.first middle))
+            , attr "y" (coordinate (Tuple.second middle))
+            , attr "fill"
                 (if isMarked then
                     ink
 
                  else
                     "#d9d0e6"
                 )
-            , A.fontSize (String.fromInt (labelSize mode label))
+            , attr "font-size" (String.fromInt (labelSize mode label))
             ]
             (labelLines (Tuple.first middle) label)
         ]
@@ -207,11 +211,11 @@ slice showLabel marks mode hour =
 
 {-| Two spellings of the same key are stacked to fit the slice.
 -}
-labelLines : Float -> String -> List (Svg msg)
+labelLines : Float -> String -> List Node
 labelLines x label =
     let
         line dy content =
-            tspan [ A.x (String.fromFloat x), A.dy dy ] [ text content ]
+            node "tspan" [ attr "x" (coordinate x), attr "dy" dy ] [ text content ]
     in
     case String.split "/" label of
         [ first, second ] ->
@@ -314,7 +318,7 @@ sector inner outer angle =
                 ( x, y ) =
                     polar radius (angle + offset)
             in
-            String.fromFloat x ++ " " ++ String.fromFloat y
+            coordinate x ++ " " ++ coordinate y
 
         arc radius sweep end =
             "A" ++ String.fromFloat radius ++ " " ++ String.fromFloat radius ++ " 0 0 " ++ sweep ++ " " ++ end
@@ -326,3 +330,10 @@ sector inner outer angle =
         , arc inner "0" (point inner -15)
         , "Z"
         ]
+
+
+{-| One decimal is plenty, and keeps the exported cards small.
+-}
+coordinate : Float -> String
+coordinate value =
+    String.fromFloat (toFloat (round (value * 10)) / 10)
