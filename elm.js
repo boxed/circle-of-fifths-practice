@@ -80,271 +80,6 @@ function A9(fun, a, b, c, d, e, f, g, h, i) {
 
 
 
-// EQUALITY
-
-function _Utils_eq(x, y)
-{
-	for (
-		var pair, stack = [], isEqual = _Utils_eqHelp(x, y, 0, stack);
-		isEqual && (pair = stack.pop());
-		isEqual = _Utils_eqHelp(pair.a, pair.b, 0, stack)
-		)
-	{}
-
-	return isEqual;
-}
-
-function _Utils_eqHelp(x, y, depth, stack)
-{
-	if (x === y)
-	{
-		return true;
-	}
-
-	if (typeof x !== 'object' || x === null || y === null)
-	{
-		typeof x === 'function' && _Debug_crash(5);
-		return false;
-	}
-
-	if (depth > 100)
-	{
-		stack.push(_Utils_Tuple2(x,y));
-		return true;
-	}
-
-	/**_UNUSED/
-	if (x.$ === 'Set_elm_builtin')
-	{
-		x = $elm$core$Set$toList(x);
-		y = $elm$core$Set$toList(y);
-	}
-	if (x.$ === 'RBNode_elm_builtin' || x.$ === 'RBEmpty_elm_builtin')
-	{
-		x = $elm$core$Dict$toList(x);
-		y = $elm$core$Dict$toList(y);
-	}
-	//*/
-
-	/**/
-	if (x.$ < 0)
-	{
-		x = $elm$core$Dict$toList(x);
-		y = $elm$core$Dict$toList(y);
-	}
-	//*/
-
-	for (var key in x)
-	{
-		if (!_Utils_eqHelp(x[key], y[key], depth + 1, stack))
-		{
-			return false;
-		}
-	}
-	return true;
-}
-
-var _Utils_equal = F2(_Utils_eq);
-var _Utils_notEqual = F2(function(a, b) { return !_Utils_eq(a,b); });
-
-
-
-// COMPARISONS
-
-// Code in Generate/JavaScript.hs, Basics.js, and List.js depends on
-// the particular integer values assigned to LT, EQ, and GT.
-
-function _Utils_cmp(x, y, ord)
-{
-	if (typeof x !== 'object')
-	{
-		return x === y ? /*EQ*/ 0 : x < y ? /*LT*/ -1 : /*GT*/ 1;
-	}
-
-	/**_UNUSED/
-	if (x instanceof String)
-	{
-		var a = x.valueOf();
-		var b = y.valueOf();
-		return a === b ? 0 : a < b ? -1 : 1;
-	}
-	//*/
-
-	/**/
-	if (typeof x.$ === 'undefined')
-	//*/
-	/**_UNUSED/
-	if (x.$[0] === '#')
-	//*/
-	{
-		return (ord = _Utils_cmp(x.a, y.a))
-			? ord
-			: (ord = _Utils_cmp(x.b, y.b))
-				? ord
-				: _Utils_cmp(x.c, y.c);
-	}
-
-	// traverse conses until end of a list or a mismatch
-	for (; x.b && y.b && !(ord = _Utils_cmp(x.a, y.a)); x = x.b, y = y.b) {} // WHILE_CONSES
-	return ord || (x.b ? /*GT*/ 1 : y.b ? /*LT*/ -1 : /*EQ*/ 0);
-}
-
-var _Utils_lt = F2(function(a, b) { return _Utils_cmp(a, b) < 0; });
-var _Utils_le = F2(function(a, b) { return _Utils_cmp(a, b) < 1; });
-var _Utils_gt = F2(function(a, b) { return _Utils_cmp(a, b) > 0; });
-var _Utils_ge = F2(function(a, b) { return _Utils_cmp(a, b) >= 0; });
-
-var _Utils_compare = F2(function(x, y)
-{
-	var n = _Utils_cmp(x, y);
-	return n < 0 ? $elm$core$Basics$LT : n ? $elm$core$Basics$GT : $elm$core$Basics$EQ;
-});
-
-
-// COMMON VALUES
-
-var _Utils_Tuple0 = 0;
-var _Utils_Tuple0_UNUSED = { $: '#0' };
-
-function _Utils_Tuple2(a, b) { return { a: a, b: b }; }
-function _Utils_Tuple2_UNUSED(a, b) { return { $: '#2', a: a, b: b }; }
-
-function _Utils_Tuple3(a, b, c) { return { a: a, b: b, c: c }; }
-function _Utils_Tuple3_UNUSED(a, b, c) { return { $: '#3', a: a, b: b, c: c }; }
-
-function _Utils_chr(c) { return c; }
-function _Utils_chr_UNUSED(c) { return new String(c); }
-
-
-// RECORDS
-
-function _Utils_update(oldRecord, updatedFields)
-{
-	var newRecord = {};
-
-	for (var key in oldRecord)
-	{
-		newRecord[key] = oldRecord[key];
-	}
-
-	for (var key in updatedFields)
-	{
-		newRecord[key] = updatedFields[key];
-	}
-
-	return newRecord;
-}
-
-
-// APPEND
-
-var _Utils_append = F2(_Utils_ap);
-
-function _Utils_ap(xs, ys)
-{
-	// append Strings
-	if (typeof xs === 'string')
-	{
-		return xs + ys;
-	}
-
-	// append Lists
-	if (!xs.b)
-	{
-		return ys;
-	}
-	var root = _List_Cons(xs.a, ys);
-	xs = xs.b
-	for (var curr = root; xs.b; xs = xs.b) // WHILE_CONS
-	{
-		curr = curr.b = _List_Cons(xs.a, ys);
-	}
-	return root;
-}
-
-
-
-var _List_Nil = { $: 0 };
-var _List_Nil_UNUSED = { $: '[]' };
-
-function _List_Cons(hd, tl) { return { $: 1, a: hd, b: tl }; }
-function _List_Cons_UNUSED(hd, tl) { return { $: '::', a: hd, b: tl }; }
-
-
-var _List_cons = F2(_List_Cons);
-
-function _List_fromArray(arr)
-{
-	var out = _List_Nil;
-	for (var i = arr.length; i--; )
-	{
-		out = _List_Cons(arr[i], out);
-	}
-	return out;
-}
-
-function _List_toArray(xs)
-{
-	for (var out = []; xs.b; xs = xs.b) // WHILE_CONS
-	{
-		out.push(xs.a);
-	}
-	return out;
-}
-
-var _List_map2 = F3(function(f, xs, ys)
-{
-	for (var arr = []; xs.b && ys.b; xs = xs.b, ys = ys.b) // WHILE_CONSES
-	{
-		arr.push(A2(f, xs.a, ys.a));
-	}
-	return _List_fromArray(arr);
-});
-
-var _List_map3 = F4(function(f, xs, ys, zs)
-{
-	for (var arr = []; xs.b && ys.b && zs.b; xs = xs.b, ys = ys.b, zs = zs.b) // WHILE_CONSES
-	{
-		arr.push(A3(f, xs.a, ys.a, zs.a));
-	}
-	return _List_fromArray(arr);
-});
-
-var _List_map4 = F5(function(f, ws, xs, ys, zs)
-{
-	for (var arr = []; ws.b && xs.b && ys.b && zs.b; ws = ws.b, xs = xs.b, ys = ys.b, zs = zs.b) // WHILE_CONSES
-	{
-		arr.push(A4(f, ws.a, xs.a, ys.a, zs.a));
-	}
-	return _List_fromArray(arr);
-});
-
-var _List_map5 = F6(function(f, vs, ws, xs, ys, zs)
-{
-	for (var arr = []; vs.b && ws.b && xs.b && ys.b && zs.b; vs = vs.b, ws = ws.b, xs = xs.b, ys = ys.b, zs = zs.b) // WHILE_CONSES
-	{
-		arr.push(A5(f, vs.a, ws.a, xs.a, ys.a, zs.a));
-	}
-	return _List_fromArray(arr);
-});
-
-var _List_sortBy = F2(function(f, xs)
-{
-	return _List_fromArray(_List_toArray(xs).sort(function(a, b) {
-		return _Utils_cmp(f(a), f(b));
-	}));
-});
-
-var _List_sortWith = F2(function(f, xs)
-{
-	return _List_fromArray(_List_toArray(xs).sort(function(a, b) {
-		var ord = A2(f, a, b);
-		return ord === $elm$core$Basics$EQ ? 0 : ord === $elm$core$Basics$LT ? -1 : 1;
-	}));
-});
-
-
-
 var _JsArray_empty = [];
 
 function _JsArray_singleton(value)
@@ -784,12 +519,277 @@ function _Debug_crash_UNUSED(identifier, fact1, fact2, fact3, fact4)
 
 function _Debug_regionToString(region)
 {
-	if (region.a3.an === region.bf.an)
+	if (region.a3.ak === region.bf.ak)
 	{
-		return 'on line ' + region.a3.an;
+		return 'on line ' + region.a3.ak;
 	}
-	return 'on lines ' + region.a3.an + ' through ' + region.bf.an;
+	return 'on lines ' + region.a3.ak + ' through ' + region.bf.ak;
 }
+
+
+
+// EQUALITY
+
+function _Utils_eq(x, y)
+{
+	for (
+		var pair, stack = [], isEqual = _Utils_eqHelp(x, y, 0, stack);
+		isEqual && (pair = stack.pop());
+		isEqual = _Utils_eqHelp(pair.a, pair.b, 0, stack)
+		)
+	{}
+
+	return isEqual;
+}
+
+function _Utils_eqHelp(x, y, depth, stack)
+{
+	if (x === y)
+	{
+		return true;
+	}
+
+	if (typeof x !== 'object' || x === null || y === null)
+	{
+		typeof x === 'function' && _Debug_crash(5);
+		return false;
+	}
+
+	if (depth > 100)
+	{
+		stack.push(_Utils_Tuple2(x,y));
+		return true;
+	}
+
+	/**_UNUSED/
+	if (x.$ === 'Set_elm_builtin')
+	{
+		x = $elm$core$Set$toList(x);
+		y = $elm$core$Set$toList(y);
+	}
+	if (x.$ === 'RBNode_elm_builtin' || x.$ === 'RBEmpty_elm_builtin')
+	{
+		x = $elm$core$Dict$toList(x);
+		y = $elm$core$Dict$toList(y);
+	}
+	//*/
+
+	/**/
+	if (x.$ < 0)
+	{
+		x = $elm$core$Dict$toList(x);
+		y = $elm$core$Dict$toList(y);
+	}
+	//*/
+
+	for (var key in x)
+	{
+		if (!_Utils_eqHelp(x[key], y[key], depth + 1, stack))
+		{
+			return false;
+		}
+	}
+	return true;
+}
+
+var _Utils_equal = F2(_Utils_eq);
+var _Utils_notEqual = F2(function(a, b) { return !_Utils_eq(a,b); });
+
+
+
+// COMPARISONS
+
+// Code in Generate/JavaScript.hs, Basics.js, and List.js depends on
+// the particular integer values assigned to LT, EQ, and GT.
+
+function _Utils_cmp(x, y, ord)
+{
+	if (typeof x !== 'object')
+	{
+		return x === y ? /*EQ*/ 0 : x < y ? /*LT*/ -1 : /*GT*/ 1;
+	}
+
+	/**_UNUSED/
+	if (x instanceof String)
+	{
+		var a = x.valueOf();
+		var b = y.valueOf();
+		return a === b ? 0 : a < b ? -1 : 1;
+	}
+	//*/
+
+	/**/
+	if (typeof x.$ === 'undefined')
+	//*/
+	/**_UNUSED/
+	if (x.$[0] === '#')
+	//*/
+	{
+		return (ord = _Utils_cmp(x.a, y.a))
+			? ord
+			: (ord = _Utils_cmp(x.b, y.b))
+				? ord
+				: _Utils_cmp(x.c, y.c);
+	}
+
+	// traverse conses until end of a list or a mismatch
+	for (; x.b && y.b && !(ord = _Utils_cmp(x.a, y.a)); x = x.b, y = y.b) {} // WHILE_CONSES
+	return ord || (x.b ? /*GT*/ 1 : y.b ? /*LT*/ -1 : /*EQ*/ 0);
+}
+
+var _Utils_lt = F2(function(a, b) { return _Utils_cmp(a, b) < 0; });
+var _Utils_le = F2(function(a, b) { return _Utils_cmp(a, b) < 1; });
+var _Utils_gt = F2(function(a, b) { return _Utils_cmp(a, b) > 0; });
+var _Utils_ge = F2(function(a, b) { return _Utils_cmp(a, b) >= 0; });
+
+var _Utils_compare = F2(function(x, y)
+{
+	var n = _Utils_cmp(x, y);
+	return n < 0 ? $elm$core$Basics$LT : n ? $elm$core$Basics$GT : $elm$core$Basics$EQ;
+});
+
+
+// COMMON VALUES
+
+var _Utils_Tuple0 = 0;
+var _Utils_Tuple0_UNUSED = { $: '#0' };
+
+function _Utils_Tuple2(a, b) { return { a: a, b: b }; }
+function _Utils_Tuple2_UNUSED(a, b) { return { $: '#2', a: a, b: b }; }
+
+function _Utils_Tuple3(a, b, c) { return { a: a, b: b, c: c }; }
+function _Utils_Tuple3_UNUSED(a, b, c) { return { $: '#3', a: a, b: b, c: c }; }
+
+function _Utils_chr(c) { return c; }
+function _Utils_chr_UNUSED(c) { return new String(c); }
+
+
+// RECORDS
+
+function _Utils_update(oldRecord, updatedFields)
+{
+	var newRecord = {};
+
+	for (var key in oldRecord)
+	{
+		newRecord[key] = oldRecord[key];
+	}
+
+	for (var key in updatedFields)
+	{
+		newRecord[key] = updatedFields[key];
+	}
+
+	return newRecord;
+}
+
+
+// APPEND
+
+var _Utils_append = F2(_Utils_ap);
+
+function _Utils_ap(xs, ys)
+{
+	// append Strings
+	if (typeof xs === 'string')
+	{
+		return xs + ys;
+	}
+
+	// append Lists
+	if (!xs.b)
+	{
+		return ys;
+	}
+	var root = _List_Cons(xs.a, ys);
+	xs = xs.b
+	for (var curr = root; xs.b; xs = xs.b) // WHILE_CONS
+	{
+		curr = curr.b = _List_Cons(xs.a, ys);
+	}
+	return root;
+}
+
+
+
+var _List_Nil = { $: 0 };
+var _List_Nil_UNUSED = { $: '[]' };
+
+function _List_Cons(hd, tl) { return { $: 1, a: hd, b: tl }; }
+function _List_Cons_UNUSED(hd, tl) { return { $: '::', a: hd, b: tl }; }
+
+
+var _List_cons = F2(_List_Cons);
+
+function _List_fromArray(arr)
+{
+	var out = _List_Nil;
+	for (var i = arr.length; i--; )
+	{
+		out = _List_Cons(arr[i], out);
+	}
+	return out;
+}
+
+function _List_toArray(xs)
+{
+	for (var out = []; xs.b; xs = xs.b) // WHILE_CONS
+	{
+		out.push(xs.a);
+	}
+	return out;
+}
+
+var _List_map2 = F3(function(f, xs, ys)
+{
+	for (var arr = []; xs.b && ys.b; xs = xs.b, ys = ys.b) // WHILE_CONSES
+	{
+		arr.push(A2(f, xs.a, ys.a));
+	}
+	return _List_fromArray(arr);
+});
+
+var _List_map3 = F4(function(f, xs, ys, zs)
+{
+	for (var arr = []; xs.b && ys.b && zs.b; xs = xs.b, ys = ys.b, zs = zs.b) // WHILE_CONSES
+	{
+		arr.push(A3(f, xs.a, ys.a, zs.a));
+	}
+	return _List_fromArray(arr);
+});
+
+var _List_map4 = F5(function(f, ws, xs, ys, zs)
+{
+	for (var arr = []; ws.b && xs.b && ys.b && zs.b; ws = ws.b, xs = xs.b, ys = ys.b, zs = zs.b) // WHILE_CONSES
+	{
+		arr.push(A4(f, ws.a, xs.a, ys.a, zs.a));
+	}
+	return _List_fromArray(arr);
+});
+
+var _List_map5 = F6(function(f, vs, ws, xs, ys, zs)
+{
+	for (var arr = []; vs.b && ws.b && xs.b && ys.b && zs.b; vs = vs.b, ws = ws.b, xs = xs.b, ys = ys.b, zs = zs.b) // WHILE_CONSES
+	{
+		arr.push(A5(f, vs.a, ws.a, xs.a, ys.a, zs.a));
+	}
+	return _List_fromArray(arr);
+});
+
+var _List_sortBy = F2(function(f, xs)
+{
+	return _List_fromArray(_List_toArray(xs).sort(function(a, b) {
+		return _Utils_cmp(f(a), f(b));
+	}));
+});
+
+var _List_sortWith = F2(function(f, xs)
+{
+	return _List_fromArray(_List_toArray(xs).sort(function(a, b) {
+		var ord = A2(f, a, b);
+		return ord === $elm$core$Basics$EQ ? 0 : ord === $elm$core$Basics$LT ? -1 : 1;
+	}));
+});
 
 
 
@@ -2729,7 +2729,7 @@ var _VirtualDom_mapEventRecord = F2(function(func, record)
 	return {
 		I: func(record.I),
 		a4: record.a4,
-		a$: record.a$
+		a_: record.a_
 	}
 });
 
@@ -3001,7 +3001,7 @@ function _VirtualDom_makeCallback(eventNode, initialHandler)
 		var stopPropagation = tag == 1 ? value.b : tag == 3 && value.a4;
 		var currentEventNode = (
 			stopPropagation && event.stopPropagation(),
-			(tag == 2 ? value.b : tag == 3 && value.a$) && event.preventDefault(),
+			(tag == 2 ? value.b : tag == 3 && value.a_) && event.preventDefault(),
 			eventNode
 		);
 		var tagger;
@@ -4461,10 +4461,48 @@ function _Time_getZoneName()
 		callback(_Scheduler_succeed(name));
 	});
 }
-var $elm$core$Basics$EQ = 1;
-var $elm$core$Basics$GT = 2;
-var $elm$core$Basics$LT = 0;
-var $elm$core$List$cons = _List_cons;
+
+
+function _Url_percentEncode(string)
+{
+	return encodeURIComponent(string);
+}
+
+function _Url_percentDecode(string)
+{
+	try
+	{
+		return $elm$core$Maybe$Just(decodeURIComponent(string));
+	}
+	catch (e)
+	{
+		return $elm$core$Maybe$Nothing;
+	}
+}var $elm$core$List$cons = _List_cons;
+var $elm$core$Elm$JsArray$foldr = _JsArray_foldr;
+var $elm$core$Array$foldr = F3(
+	function (func, baseCase, _v0) {
+		var tree = _v0.c;
+		var tail = _v0.d;
+		var helper = F2(
+			function (node, acc) {
+				if (!node.$) {
+					var subTree = node.a;
+					return A3($elm$core$Elm$JsArray$foldr, helper, acc, subTree);
+				} else {
+					var values = node.a;
+					return A3($elm$core$Elm$JsArray$foldr, func, acc, values);
+				}
+			});
+		return A3(
+			$elm$core$Elm$JsArray$foldr,
+			helper,
+			A3($elm$core$Elm$JsArray$foldr, func, baseCase, tail),
+			tree);
+	});
+var $elm$core$Array$toList = function (array) {
+	return A3($elm$core$Array$foldr, $elm$core$List$cons, _List_Nil, array);
+};
 var $elm$core$Dict$foldr = F3(
 	function (func, acc, t) {
 		foldr:
@@ -4517,29 +4555,11 @@ var $elm$core$Set$toList = function (_v0) {
 	var dict = _v0;
 	return $elm$core$Dict$keys(dict);
 };
-var $elm$core$Elm$JsArray$foldr = _JsArray_foldr;
-var $elm$core$Array$foldr = F3(
-	function (func, baseCase, _v0) {
-		var tree = _v0.c;
-		var tail = _v0.d;
-		var helper = F2(
-			function (node, acc) {
-				if (!node.$) {
-					var subTree = node.a;
-					return A3($elm$core$Elm$JsArray$foldr, helper, acc, subTree);
-				} else {
-					var values = node.a;
-					return A3($elm$core$Elm$JsArray$foldr, func, acc, values);
-				}
-			});
-		return A3(
-			$elm$core$Elm$JsArray$foldr,
-			helper,
-			A3($elm$core$Elm$JsArray$foldr, func, baseCase, tail),
-			tree);
-	});
-var $elm$core$Array$toList = function (array) {
-	return A3($elm$core$Array$foldr, $elm$core$List$cons, _List_Nil, array);
+var $elm$core$Basics$EQ = 1;
+var $elm$core$Basics$GT = 2;
+var $elm$core$Basics$LT = 0;
+var $author$project$Main$HashChanged = function (a) {
+	return {$: 10, a: a};
 };
 var $elm$core$Result$Err = function (a) {
 	return {$: 1, a: a};
@@ -4936,6 +4956,7 @@ var $elm$core$Result$isOk = function (result) {
 		return false;
 	}
 };
+var $elm$core$Platform$Sub$batch = _Platform_batch;
 var $elm$json$Json$Decode$map = _Json_map1;
 var $elm$json$Json$Decode$map2 = _Json_map2;
 var $elm$json$Json$Decode$succeed = _Json_succeed;
@@ -5244,10 +5265,13 @@ var $elm$core$Task$perform = F2(
 			A2($elm$core$Task$map, toMessage, task));
 	});
 var $elm$browser$Browser$element = _Browser_element;
+var $elm$json$Json$Decode$string = _Json_decodeString;
+var $author$project$Main$hashChanged = _Platform_incomingPort('hashChanged', $elm$json$Json$Decode$string);
+var $elm$json$Json$Decode$decodeValue = _Json_run;
 var $author$project$Main$Asking = function (a) {
 	return {$: 0, a: a};
 };
-var $author$project$Main$NotesAndKeys = 0;
+var $author$project$Link$NotesAndKeys = 0;
 var $author$project$Main$Dealt = function (a) {
 	return {$: 0, a: a};
 };
@@ -5300,7 +5324,7 @@ var $author$project$Theory$keyFromSignature = F2(
 	function (mode, count) {
 		return {
 			J: mode,
-			aC: count + $author$project$Theory$minorShift(mode)
+			az: count + $author$project$Theory$minorShift(mode)
 		};
 	});
 var $elm$core$Basics$negate = function (n) {
@@ -5315,9 +5339,9 @@ var $author$project$Card$deck = function (settings) {
 		return A2(
 			$elm$core$List$map,
 			$author$project$Theory$keyFromSignature(mode),
-			A2($elm$core$List$range, -settings.ax, settings.ax));
+			A2($elm$core$List$range, -settings.au, settings.au));
 	};
-	var keys = A2($elm$core$List$concatMap, keysIn, settings.aU);
+	var keys = A2($elm$core$List$concatMap, keysIn, settings.aS);
 	var degreeCards = function (toCard) {
 		return A2(
 			$elm$core$List$concatMap,
@@ -5327,32 +5351,32 @@ var $author$project$Card$deck = function (settings) {
 					toCard(degree),
 					keys);
 			},
-			settings.aH);
+			settings.aF);
 	};
 	return $elm$core$List$concat(
 		_List_fromArray(
 			[
 				A2(
 				when,
-				settings.aR,
+				settings.aP,
 				A2(
 					$elm$core$List$map,
 					$author$project$Card$Relative,
 					keysIn(0))),
 				A2(
 				when,
-				settings.aT,
+				settings.aR,
 				A2(
 					$elm$core$List$map,
 					$author$project$Card$Relative,
 					keysIn(1))),
 				A2(
 				when,
-				settings.aG,
+				settings.aD,
 				degreeCards($author$project$Card$DegreeOfKey)),
 				A2(
 				when,
-				settings.aP,
+				settings.aN,
 				degreeCards($author$project$Card$KeyOfDegree)),
 				A2(
 				when,
@@ -5360,7 +5384,7 @@ var $author$project$Card$deck = function (settings) {
 				A2($elm$core$List$map, $author$project$Card$SignatureOfKey, keys)),
 				A2(
 				when,
-				settings.aQ,
+				settings.aO,
 				A2($elm$core$List$map, $author$project$Card$KeyOfSignature, keys))
 			]));
 };
@@ -5506,7 +5530,7 @@ var $author$project$DegreeQuestion$deck = function (settings) {
 					toQuestion(m),
 					$author$project$Theory$allDegrees);
 			},
-			settings.aU);
+			settings.aS);
 	};
 	var fifths = function (direction) {
 		return A2(
@@ -5524,34 +5548,34 @@ var $author$project$DegreeQuestion$deck = function (settings) {
 						},
 						$author$project$Theory$scaleDegrees));
 			},
-			settings.aU);
+			settings.aS);
 	};
 	return $elm$core$List$concat(
 		_List_fromArray(
 			[
 				A2(
 				when,
-				settings.aV,
+				settings.aT,
 				inEachMode($author$project$DegreeQuestion$NameByNumeral)),
 				A2(
 				when,
-				settings.aY,
+				settings.aW,
 				inEachMode($author$project$DegreeQuestion$NumeralByName)),
 				A2(
 				when,
-				settings.a_,
+				settings.aY,
 				inEachMode($author$project$DegreeQuestion$PlaceByName)),
 				A2(
 				when,
-				settings.aW,
+				settings.aU,
 				inEachMode($author$project$DegreeQuestion$NameByPlace)),
 				A2(
 				when,
-				settings.aJ,
+				settings.aH,
 				fifths(0)),
 				A2(
 				when,
-				settings.aK,
+				settings.aI,
 				fifths(1))
 			]));
 };
@@ -5736,14 +5760,14 @@ var $author$project$Main$shuffle = function (items) {
 };
 var $author$project$Main$deal = function (model) {
 	var deck = function () {
-		var _v0 = model.T;
+		var _v0 = model.aZ;
 		if (!_v0) {
-			return $author$project$Card$deck(model.af);
+			return $author$project$Card$deck(model.a$);
 		} else {
 			return A2(
 				$elm$core$List$map,
 				$author$project$Card$DegreesOnly,
-				$author$project$DegreeQuestion$deck(model.ab));
+				$author$project$DegreeQuestion$deck(model.aE));
 		}
 	}();
 	return _Utils_Tuple2(
@@ -5754,40 +5778,462 @@ var $author$project$Main$deal = function (model) {
 			$author$project$Main$shuffle(deck)));
 };
 var $author$project$Card$defaultSettings = {
-	aG: true,
-	aH: _List_fromArray(
+	aD: true,
+	aF: _List_fromArray(
 		[1, 3, 4]),
-	aP: false,
-	aQ: false,
+	aN: false,
+	aO: false,
+	aP: true,
+	au: 6,
 	aR: true,
-	ax: 6,
-	aT: true,
-	aU: _List_fromArray(
+	aS: _List_fromArray(
 		[0, 1]),
 	a2: false
 };
 var $author$project$DegreeQuestion$defaultSettings = {
-	aJ: true,
-	aK: true,
-	aU: _List_fromArray(
+	aH: true,
+	aI: true,
+	aS: _List_fromArray(
 		[0, 1]),
-	aV: true,
+	aT: true,
+	aU: true,
 	aW: true,
-	aY: true,
-	a_: true
+	aY: true
 };
-var $author$project$Main$emptyDraft = {M: 0, R: 0, X: $elm$core$Maybe$Nothing};
-var $author$project$Main$init = $author$project$Main$deal(
-	{
-		N: 0,
-		t: _List_Nil,
-		ab: $author$project$DegreeQuestion$defaultSettings,
-		bq: false,
-		o: $author$project$Main$Asking($author$project$Main$emptyDraft),
-		T: 0,
-		V: 0,
-		af: $author$project$Card$defaultSettings
+var $author$project$Main$emptyDraft = {M: 0, R: 0, W: $elm$core$Maybe$Nothing};
+var $author$project$Link$DegreesAlone = 1;
+var $author$project$Theory$degreeName = F2(
+	function (mode, degree) {
+		switch (degree) {
+			case 0:
+				return 'tonic';
+			case 1:
+				return 'supertonic';
+			case 2:
+				return 'mediant';
+			case 3:
+				return 'subdominant';
+			case 4:
+				return 'dominant';
+			case 5:
+				return 'submediant';
+			default:
+				if (!mode) {
+					return 'leading tone';
+				} else {
+					return 'subtonic';
+				}
+		}
 	});
+var $author$project$Theory$degreeId = function (degree) {
+	if (degree === 6) {
+		return 'seventh';
+	} else {
+		return A2($author$project$Theory$degreeName, 0, degree);
+	}
+};
+var $elm$core$Basics$compare = _Utils_compare;
+var $elm$core$Dict$get = F2(
+	function (targetKey, dict) {
+		get:
+		while (true) {
+			if (dict.$ === -2) {
+				return $elm$core$Maybe$Nothing;
+			} else {
+				var key = dict.b;
+				var value = dict.c;
+				var left = dict.d;
+				var right = dict.e;
+				var _v1 = A2($elm$core$Basics$compare, targetKey, key);
+				switch (_v1) {
+					case 0:
+						var $temp$targetKey = targetKey,
+							$temp$dict = left;
+						targetKey = $temp$targetKey;
+						dict = $temp$dict;
+						continue get;
+					case 1:
+						return $elm$core$Maybe$Just(value);
+					default:
+						var $temp$targetKey = targetKey,
+							$temp$dict = right;
+						targetKey = $temp$targetKey;
+						dict = $temp$dict;
+						continue get;
+				}
+			}
+		}
+	});
+var $elm$core$List$any = F2(
+	function (isOkay, list) {
+		any:
+		while (true) {
+			if (!list.b) {
+				return false;
+			} else {
+				var x = list.a;
+				var xs = list.b;
+				if (isOkay(x)) {
+					return true;
+				} else {
+					var $temp$isOkay = isOkay,
+						$temp$list = xs;
+					isOkay = $temp$isOkay;
+					list = $temp$list;
+					continue any;
+				}
+			}
+		}
+	});
+var $elm$core$List$member = F2(
+	function (x, xs) {
+		return A2(
+			$elm$core$List$any,
+			function (a) {
+				return _Utils_eq(a, x);
+			},
+			xs);
+	});
+var $author$project$Theory$modeName = function (mode) {
+	if (!mode) {
+		return 'major';
+	} else {
+		return 'minor';
+	}
+};
+var $elm$core$List$maybeCons = F3(
+	function (f, mx, xs) {
+		var _v0 = f(mx);
+		if (!_v0.$) {
+			var x = _v0.a;
+			return A2($elm$core$List$cons, x, xs);
+		} else {
+			return xs;
+		}
+	});
+var $elm$core$List$filterMap = F2(
+	function (f, xs) {
+		return A3(
+			$elm$core$List$foldr,
+			$elm$core$List$maybeCons(f),
+			_List_Nil,
+			xs);
+	});
+var $elm$core$Dict$RBEmpty_elm_builtin = {$: -2};
+var $elm$core$Dict$empty = $elm$core$Dict$RBEmpty_elm_builtin;
+var $elm$core$Dict$Black = 1;
+var $elm$core$Dict$RBNode_elm_builtin = F5(
+	function (a, b, c, d, e) {
+		return {$: -1, a: a, b: b, c: c, d: d, e: e};
+	});
+var $elm$core$Dict$Red = 0;
+var $elm$core$Dict$balance = F5(
+	function (color, key, value, left, right) {
+		if ((right.$ === -1) && (!right.a)) {
+			var _v1 = right.a;
+			var rK = right.b;
+			var rV = right.c;
+			var rLeft = right.d;
+			var rRight = right.e;
+			if ((left.$ === -1) && (!left.a)) {
+				var _v3 = left.a;
+				var lK = left.b;
+				var lV = left.c;
+				var lLeft = left.d;
+				var lRight = left.e;
+				return A5(
+					$elm$core$Dict$RBNode_elm_builtin,
+					0,
+					key,
+					value,
+					A5($elm$core$Dict$RBNode_elm_builtin, 1, lK, lV, lLeft, lRight),
+					A5($elm$core$Dict$RBNode_elm_builtin, 1, rK, rV, rLeft, rRight));
+			} else {
+				return A5(
+					$elm$core$Dict$RBNode_elm_builtin,
+					color,
+					rK,
+					rV,
+					A5($elm$core$Dict$RBNode_elm_builtin, 0, key, value, left, rLeft),
+					rRight);
+			}
+		} else {
+			if ((((left.$ === -1) && (!left.a)) && (left.d.$ === -1)) && (!left.d.a)) {
+				var _v5 = left.a;
+				var lK = left.b;
+				var lV = left.c;
+				var _v6 = left.d;
+				var _v7 = _v6.a;
+				var llK = _v6.b;
+				var llV = _v6.c;
+				var llLeft = _v6.d;
+				var llRight = _v6.e;
+				var lRight = left.e;
+				return A5(
+					$elm$core$Dict$RBNode_elm_builtin,
+					0,
+					lK,
+					lV,
+					A5($elm$core$Dict$RBNode_elm_builtin, 1, llK, llV, llLeft, llRight),
+					A5($elm$core$Dict$RBNode_elm_builtin, 1, key, value, lRight, right));
+			} else {
+				return A5($elm$core$Dict$RBNode_elm_builtin, color, key, value, left, right);
+			}
+		}
+	});
+var $elm$core$Dict$insertHelp = F3(
+	function (key, value, dict) {
+		if (dict.$ === -2) {
+			return A5($elm$core$Dict$RBNode_elm_builtin, 0, key, value, $elm$core$Dict$RBEmpty_elm_builtin, $elm$core$Dict$RBEmpty_elm_builtin);
+		} else {
+			var nColor = dict.a;
+			var nKey = dict.b;
+			var nValue = dict.c;
+			var nLeft = dict.d;
+			var nRight = dict.e;
+			var _v1 = A2($elm$core$Basics$compare, key, nKey);
+			switch (_v1) {
+				case 0:
+					return A5(
+						$elm$core$Dict$balance,
+						nColor,
+						nKey,
+						nValue,
+						A3($elm$core$Dict$insertHelp, key, value, nLeft),
+						nRight);
+				case 1:
+					return A5($elm$core$Dict$RBNode_elm_builtin, nColor, nKey, value, nLeft, nRight);
+				default:
+					return A5(
+						$elm$core$Dict$balance,
+						nColor,
+						nKey,
+						nValue,
+						nLeft,
+						A3($elm$core$Dict$insertHelp, key, value, nRight));
+			}
+		}
+	});
+var $elm$core$Dict$insert = F3(
+	function (key, value, dict) {
+		var _v0 = A3($elm$core$Dict$insertHelp, key, value, dict);
+		if ((_v0.$ === -1) && (!_v0.a)) {
+			var _v1 = _v0.a;
+			var k = _v0.b;
+			var v = _v0.c;
+			var l = _v0.d;
+			var r = _v0.e;
+			return A5($elm$core$Dict$RBNode_elm_builtin, 1, k, v, l, r);
+		} else {
+			var x = _v0;
+			return x;
+		}
+	});
+var $elm$core$Dict$fromList = function (assocs) {
+	return A3(
+		$elm$core$List$foldl,
+		F2(
+			function (_v0, dict) {
+				var key = _v0.a;
+				var value = _v0.b;
+				return A3($elm$core$Dict$insert, key, value, dict);
+			}),
+		$elm$core$Dict$empty,
+		assocs);
+};
+var $elm$url$Url$percentDecode = _Url_percentDecode;
+var $elm$core$Maybe$withDefault = F2(
+	function (_default, maybe) {
+		if (!maybe.$) {
+			var value = maybe.a;
+			return value;
+		} else {
+			return _default;
+		}
+	});
+var $author$project$Link$parse = function (hash) {
+	return $elm$core$Dict$fromList(
+		A2(
+			$elm$core$List$filterMap,
+			function (parameter) {
+				var _v0 = A2($elm$core$String$split, '=', parameter);
+				if ((_v0.b && _v0.b.b) && (!_v0.b.b.b)) {
+					var key = _v0.a;
+					var _v1 = _v0.b;
+					var value = _v1.a;
+					return $elm$core$Maybe$Just(
+						_Utils_Tuple2(key, value));
+				} else {
+					return $elm$core$Maybe$Nothing;
+				}
+			},
+			A2(
+				$elm$core$String$split,
+				'&',
+				function (text) {
+					return A2(
+						$elm$core$Maybe$withDefault,
+						text,
+						$elm$url$Url$percentDecode(text));
+				}(
+					A2($elm$core$String$startsWith, '#', hash) ? A2($elm$core$String$dropLeft, 1, hash) : hash))));
+};
+var $author$project$Link$pick = F3(
+	function (toName, options, chosen) {
+		return A2(
+			$elm$core$List$filter,
+			function (option) {
+				return A2(
+					$elm$core$List$member,
+					toName(option),
+					chosen);
+			},
+			options);
+	});
+var $author$project$Link$fromHash = F2(
+	function (hash, choices) {
+		var settings = choices.a$;
+		var parameters = $author$project$Link$parse(hash);
+		var list = F3(
+			function (key, convert, current) {
+				var _v2 = A2($elm$core$Dict$get, key, parameters);
+				if (!_v2.$) {
+					var value = _v2.a;
+					return convert(
+						A2($elm$core$String$split, ',', value));
+				} else {
+					return current;
+				}
+			});
+		var modes = function (current) {
+			return A3(
+				list,
+				'modes',
+				A2(
+					$author$project$Link$pick,
+					$author$project$Theory$modeName,
+					_List_fromArray(
+						[0, 1])),
+				current);
+		};
+		var labelled = _Utils_update(
+			choices,
+			{
+				bq: _Utils_eq(
+					A2($elm$core$Dict$get, 'labels', parameters),
+					$elm$core$Maybe$Just('show'))
+			});
+		var degreeSettings = choices.aE;
+		var asks = F2(
+			function (name, current) {
+				return A3(
+					list,
+					'ask',
+					$elm$core$List$member(name),
+					current);
+			});
+		var _v0 = A2($elm$core$Dict$get, 'practice', parameters);
+		_v0$2:
+		while (true) {
+			if (!_v0.$) {
+				switch (_v0.a) {
+					case 'notes':
+						return _Utils_update(
+							labelled,
+							{
+								aZ: 0,
+								a$: {
+									aD: A2(asks, 'degree-to-note', settings.aD),
+									aF: A3(
+										list,
+										'degrees',
+										A2($author$project$Link$pick, $author$project$Theory$degreeId, $author$project$Theory$allDegrees),
+										settings.aF),
+									aN: A2(asks, 'degree-to-key', settings.aN),
+									aO: A2(asks, 'signature-to-key', settings.aO),
+									aP: A2(asks, 'major-to-minor', settings.aP),
+									au: function () {
+										var _v1 = A2($elm$core$Dict$get, 'accidentals', parameters);
+										_v1$3:
+										while (true) {
+											if (!_v1.$) {
+												switch (_v1.a) {
+													case '2':
+														return 2;
+													case '4':
+														return 4;
+													case '6':
+														return 6;
+													default:
+														break _v1$3;
+												}
+											} else {
+												break _v1$3;
+											}
+										}
+										return settings.au;
+									}(),
+									aR: A2(asks, 'minor-to-major', settings.aR),
+									aS: modes(settings.aS),
+									a2: A2(asks, 'key-to-signature', settings.a2)
+								}
+							});
+					case 'degrees':
+						return _Utils_update(
+							labelled,
+							{
+								aE: {
+									aH: A2(asks, 'fifth-above', degreeSettings.aH),
+									aI: A2(asks, 'fifth-below', degreeSettings.aI),
+									aS: modes(degreeSettings.aS),
+									aT: A2(asks, 'numeral-to-name', degreeSettings.aT),
+									aU: A2(asks, 'place-to-name', degreeSettings.aU),
+									aW: A2(asks, 'name-to-numeral', degreeSettings.aW),
+									aY: A2(asks, 'name-to-place', degreeSettings.aY)
+								},
+								aZ: 1
+							});
+					default:
+						break _v0$2;
+				}
+			} else {
+				break _v0$2;
+			}
+		}
+		return choices;
+	});
+var $author$project$Main$start = function (hash) {
+	return $author$project$Main$deal(
+		A2(
+			$author$project$Link$fromHash,
+			hash,
+			{
+				N: 0,
+				t: _List_Nil,
+				aE: $author$project$DegreeQuestion$defaultSettings,
+				bq: false,
+				o: $author$project$Main$Asking($author$project$Main$emptyDraft),
+				aZ: 0,
+				U: 0,
+				a$: $author$project$Card$defaultSettings
+			}));
+};
+var $elm$core$Result$withDefault = F2(
+	function (def, result) {
+		if (!result.$) {
+			var a = result.a;
+			return a;
+		} else {
+			return def;
+		}
+	});
+var $author$project$Main$init = function (flags) {
+	return $author$project$Main$start(
+		A2(
+			$elm$core$Result$withDefault,
+			'',
+			A2($elm$json$Json$Decode$decodeValue, $elm$json$Json$Decode$string, flags)));
+};
 var $author$project$Main$Enter = {$: 5};
 var $author$project$Main$Move = function (a) {
 	return {$: 4, a: a};
@@ -5804,7 +6250,6 @@ var $elm$json$Json$Decode$at = F2(
 var $elm$json$Json$Decode$bool = _Json_decodeBool;
 var $elm$json$Json$Decode$fail = _Json_fail;
 var $elm$json$Json$Decode$map4 = _Json_map4;
-var $elm$json$Json$Decode$string = _Json_decodeString;
 var $elm$core$String$foldr = _String_foldr;
 var $elm$core$String$toList = function (string) {
 	return A3($elm$core$String$foldr, $elm$core$List$cons, _List_Nil, string);
@@ -5867,8 +6312,6 @@ var $elm$browser$Browser$Events$State = F2(
 	function (subs, pids) {
 		return {bB: pids, bS: subs};
 	});
-var $elm$core$Dict$RBEmpty_elm_builtin = {$: -2};
-var $elm$core$Dict$empty = $elm$core$Dict$RBEmpty_elm_builtin;
 var $elm$browser$Browser$Events$init = $elm$core$Task$succeed(
 	A2($elm$browser$Browser$Events$State, _List_Nil, $elm$core$Dict$empty));
 var $elm$browser$Browser$Events$nodeToKey = function (node) {
@@ -5886,127 +6329,6 @@ var $elm$browser$Browser$Events$addKey = function (sub) {
 			$elm$browser$Browser$Events$nodeToKey(node),
 			name),
 		sub);
-};
-var $elm$core$Dict$Black = 1;
-var $elm$core$Dict$RBNode_elm_builtin = F5(
-	function (a, b, c, d, e) {
-		return {$: -1, a: a, b: b, c: c, d: d, e: e};
-	});
-var $elm$core$Dict$Red = 0;
-var $elm$core$Dict$balance = F5(
-	function (color, key, value, left, right) {
-		if ((right.$ === -1) && (!right.a)) {
-			var _v1 = right.a;
-			var rK = right.b;
-			var rV = right.c;
-			var rLeft = right.d;
-			var rRight = right.e;
-			if ((left.$ === -1) && (!left.a)) {
-				var _v3 = left.a;
-				var lK = left.b;
-				var lV = left.c;
-				var lLeft = left.d;
-				var lRight = left.e;
-				return A5(
-					$elm$core$Dict$RBNode_elm_builtin,
-					0,
-					key,
-					value,
-					A5($elm$core$Dict$RBNode_elm_builtin, 1, lK, lV, lLeft, lRight),
-					A5($elm$core$Dict$RBNode_elm_builtin, 1, rK, rV, rLeft, rRight));
-			} else {
-				return A5(
-					$elm$core$Dict$RBNode_elm_builtin,
-					color,
-					rK,
-					rV,
-					A5($elm$core$Dict$RBNode_elm_builtin, 0, key, value, left, rLeft),
-					rRight);
-			}
-		} else {
-			if ((((left.$ === -1) && (!left.a)) && (left.d.$ === -1)) && (!left.d.a)) {
-				var _v5 = left.a;
-				var lK = left.b;
-				var lV = left.c;
-				var _v6 = left.d;
-				var _v7 = _v6.a;
-				var llK = _v6.b;
-				var llV = _v6.c;
-				var llLeft = _v6.d;
-				var llRight = _v6.e;
-				var lRight = left.e;
-				return A5(
-					$elm$core$Dict$RBNode_elm_builtin,
-					0,
-					lK,
-					lV,
-					A5($elm$core$Dict$RBNode_elm_builtin, 1, llK, llV, llLeft, llRight),
-					A5($elm$core$Dict$RBNode_elm_builtin, 1, key, value, lRight, right));
-			} else {
-				return A5($elm$core$Dict$RBNode_elm_builtin, color, key, value, left, right);
-			}
-		}
-	});
-var $elm$core$Basics$compare = _Utils_compare;
-var $elm$core$Dict$insertHelp = F3(
-	function (key, value, dict) {
-		if (dict.$ === -2) {
-			return A5($elm$core$Dict$RBNode_elm_builtin, 0, key, value, $elm$core$Dict$RBEmpty_elm_builtin, $elm$core$Dict$RBEmpty_elm_builtin);
-		} else {
-			var nColor = dict.a;
-			var nKey = dict.b;
-			var nValue = dict.c;
-			var nLeft = dict.d;
-			var nRight = dict.e;
-			var _v1 = A2($elm$core$Basics$compare, key, nKey);
-			switch (_v1) {
-				case 0:
-					return A5(
-						$elm$core$Dict$balance,
-						nColor,
-						nKey,
-						nValue,
-						A3($elm$core$Dict$insertHelp, key, value, nLeft),
-						nRight);
-				case 1:
-					return A5($elm$core$Dict$RBNode_elm_builtin, nColor, nKey, value, nLeft, nRight);
-				default:
-					return A5(
-						$elm$core$Dict$balance,
-						nColor,
-						nKey,
-						nValue,
-						nLeft,
-						A3($elm$core$Dict$insertHelp, key, value, nRight));
-			}
-		}
-	});
-var $elm$core$Dict$insert = F3(
-	function (key, value, dict) {
-		var _v0 = A3($elm$core$Dict$insertHelp, key, value, dict);
-		if ((_v0.$ === -1) && (!_v0.a)) {
-			var _v1 = _v0.a;
-			var k = _v0.b;
-			var v = _v0.c;
-			var l = _v0.d;
-			var r = _v0.e;
-			return A5($elm$core$Dict$RBNode_elm_builtin, 1, k, v, l, r);
-		} else {
-			var x = _v0;
-			return x;
-		}
-	});
-var $elm$core$Dict$fromList = function (assocs) {
-	return A3(
-		$elm$core$List$foldl,
-		F2(
-			function (_v0, dict) {
-				var key = _v0.a;
-				var value = _v0.b;
-				return A3($elm$core$Dict$insert, key, value, dict);
-			}),
-		$elm$core$Dict$empty,
-		assocs);
 };
 var $elm$core$Process$kill = _Scheduler_kill;
 var $elm$core$Dict$foldl = F3(
@@ -6198,24 +6520,6 @@ var $elm$browser$Browser$Events$onEffects = F3(
 				$elm$core$Task$sequence(
 					A2($elm$core$List$map, $elm$core$Process$kill, deadPids))));
 	});
-var $elm$core$List$maybeCons = F3(
-	function (f, mx, xs) {
-		var _v0 = f(mx);
-		if (!_v0.$) {
-			var x = _v0.a;
-			return A2($elm$core$List$cons, x, xs);
-		} else {
-			return xs;
-		}
-	});
-var $elm$core$List$filterMap = F2(
-	function (f, xs) {
-		return A3(
-			$elm$core$List$foldr,
-			$elm$core$List$maybeCons(f),
-			_List_Nil,
-			xs);
-	});
 var $elm$browser$Browser$Events$onSelfMsg = F3(
 	function (router, _v0, state) {
 		var event = _v0.bg;
@@ -6259,7 +6563,7 @@ var $elm$browser$Browser$Events$on = F3(
 			A3($elm$browser$Browser$Events$MySub, node, name, decoder));
 	});
 var $elm$browser$Browser$Events$onKeyDown = A2($elm$browser$Browser$Events$on, 0, 'keydown');
-var $author$project$Main$Focused = {$: 10};
+var $author$project$Main$Focused = {$: 11};
 var $elm$core$Basics$always = F2(
 	function (a, _v0) {
 		return a;
@@ -6340,15 +6644,15 @@ var $author$project$Main$cardPad = function (card) {
 				case 2:
 					var mode = question.a;
 					return $author$project$Main$NamePad(
-						{J: mode, as: false});
+						{J: mode, ap: false});
 				case 0:
 					var mode = question.a;
 					return $author$project$Main$NamePad(
-						{J: mode, as: true});
+						{J: mode, ap: true});
 				default:
 					var mode = question.b;
 					return $author$project$Main$NamePad(
-						{J: mode, as: true});
+						{J: mode, ap: true});
 			}
 		default:
 			return $author$project$Main$NotePad;
@@ -6411,7 +6715,7 @@ var $author$project$Main$draftAnswer = F2(
 		var digit = A2(
 			$elm$core$Maybe$andThen,
 			A2($elm$core$Basics$composeR, $elm$core$String$fromChar, $elm$core$String$toInt),
-			draft.X);
+			draft.W);
 		var degree = A2(
 			$elm$core$Maybe$andThen,
 			function (n) {
@@ -6437,7 +6741,7 @@ var $author$project$Main$draftAnswer = F2(
 						function (letter) {
 							return A2($author$project$Theory$noteFromLetter, letter, draft.M);
 						},
-						draft.X));
+						draft.W));
 			case 1:
 				var _v1 = _Utils_Tuple2(digit, draft.M);
 				if (!_v1.a.$) {
@@ -6498,15 +6802,6 @@ var $elm$core$List$drop = F2(
 var $author$project$Card$Wrong = 2;
 var $author$project$Card$Correct = 0;
 var $author$project$Card$OtherSpelling = 1;
-var $elm$core$Maybe$withDefault = F2(
-	function (_default, maybe) {
-		if (!maybe.$) {
-			var value = maybe.a;
-			return value;
-		} else {
-			return _default;
-		}
-	});
 var $author$project$DegreeQuestion$target = function (question) {
 	switch (question.$) {
 		case 0:
@@ -6551,10 +6846,10 @@ var $author$project$DegreeQuestion$answer = function (question) {
 };
 var $author$project$Theory$degreeNote = F2(
 	function (degree, key) {
-		return key.aC + A2($author$project$Theory$degreeOffset, key.J, degree);
+		return key.az + A2($author$project$Theory$degreeOffset, key.J, degree);
 	});
 var $author$project$Theory$signature = function (key) {
-	return key.aC - $author$project$Theory$minorShift(key.J);
+	return key.az - $author$project$Theory$minorShift(key.J);
 };
 var $author$project$Theory$relative = function (key) {
 	var _v0 = key.J;
@@ -6575,7 +6870,7 @@ var $author$project$Card$answer = function (card) {
 		case 0:
 			var key = card.a;
 			return $author$project$Card$NoteAnswer(
-				$author$project$Theory$relative(key).aC);
+				$author$project$Theory$relative(key).az);
 		case 1:
 			var degree = card.a;
 			var key = card.b;
@@ -6583,14 +6878,14 @@ var $author$project$Card$answer = function (card) {
 				A2($author$project$Theory$degreeNote, degree, key));
 		case 2:
 			var key = card.b;
-			return $author$project$Card$NoteAnswer(key.aC);
+			return $author$project$Card$NoteAnswer(key.az);
 		case 3:
 			var key = card.a;
 			return $author$project$Card$SignatureAnswer(
 				$author$project$Theory$signature(key));
 		case 4:
 			var key = card.a;
-			return $author$project$Card$NoteAnswer(key.aC);
+			return $author$project$Card$NoteAnswer(key.az);
 		default:
 			var question = card.a;
 			return $author$project$Card$DegreeAnswer(
@@ -6794,6 +7089,107 @@ var $author$project$Main$padFor = function (cards) {
 		$author$project$Main$cardPad,
 		$elm$core$List$head(cards));
 };
+var $elm$json$Json$Encode$string = _Json_wrap;
+var $author$project$Main$saveHash = _Platform_outgoingPort('saveHash', $elm$json$Json$Encode$string);
+var $author$project$Link$modeNames = A2(
+	$elm$core$Basics$composeR,
+	$elm$core$List$map($author$project$Theory$modeName),
+	$elm$core$String$join(','));
+var $author$project$Link$names = function (options) {
+	return A2(
+		$elm$core$String$join,
+		',',
+		A2(
+			$elm$core$List$map,
+			$elm$core$Tuple$first,
+			A2($elm$core$List$filter, $elm$core$Tuple$second, options)));
+};
+var $author$project$Link$toHash = function (_v0) {
+	var labels = _v0.bq;
+	var degreeSettings = _v0.aE;
+	var settings = _v0.a$;
+	var practice = _v0.aZ;
+	var parameters = function () {
+		if (!practice) {
+			return _List_fromArray(
+				[
+					_Utils_Tuple2('practice', 'notes'),
+					_Utils_Tuple2(
+					'ask',
+					$author$project$Link$names(
+						_List_fromArray(
+							[
+								_Utils_Tuple2('major-to-minor', settings.aP),
+								_Utils_Tuple2('minor-to-major', settings.aR),
+								_Utils_Tuple2('degree-to-note', settings.aD),
+								_Utils_Tuple2('degree-to-key', settings.aN),
+								_Utils_Tuple2('key-to-signature', settings.a2),
+								_Utils_Tuple2('signature-to-key', settings.aO)
+							]))),
+					_Utils_Tuple2(
+					'degrees',
+					A2(
+						$elm$core$String$join,
+						',',
+						A2($elm$core$List$map, $author$project$Theory$degreeId, settings.aF))),
+					_Utils_Tuple2(
+					'modes',
+					$author$project$Link$modeNames(settings.aS)),
+					_Utils_Tuple2(
+					'accidentals',
+					$elm$core$String$fromInt(settings.au))
+				]);
+		} else {
+			return _List_fromArray(
+				[
+					_Utils_Tuple2('practice', 'degrees'),
+					_Utils_Tuple2(
+					'ask',
+					$author$project$Link$names(
+						_List_fromArray(
+							[
+								_Utils_Tuple2('numeral-to-name', degreeSettings.aT),
+								_Utils_Tuple2('name-to-numeral', degreeSettings.aW),
+								_Utils_Tuple2('name-to-place', degreeSettings.aY),
+								_Utils_Tuple2('place-to-name', degreeSettings.aU),
+								_Utils_Tuple2('fifth-above', degreeSettings.aH),
+								_Utils_Tuple2('fifth-below', degreeSettings.aI)
+							]))),
+					_Utils_Tuple2(
+					'modes',
+					$author$project$Link$modeNames(degreeSettings.aS))
+				]);
+		}
+	}();
+	var labelParameter = labels ? _List_fromArray(
+		[
+			_Utils_Tuple2('labels', 'show')
+		]) : _List_Nil;
+	return '#' + A2(
+		$elm$core$String$join,
+		'&',
+		A2(
+			$elm$core$List$map,
+			function (_v1) {
+				var key = _v1.a;
+				var value = _v1.b;
+				return key + ('=' + value);
+			},
+			_Utils_ap(parameters, labelParameter)));
+};
+var $author$project$Main$save = function (_v0) {
+	var model = _v0.a;
+	var command = _v0.b;
+	return _Utils_Tuple2(
+		model,
+		$elm$core$Platform$Cmd$batch(
+			_List_fromArray(
+				[
+					command,
+					$author$project$Main$saveHash(
+					$author$project$Link$toHash(model))
+				])));
+};
 var $author$project$Main$Answered = function (a) {
 	return {$: 1, a: a};
 };
@@ -6811,7 +7207,7 @@ var $author$project$Main$submit = F2(
 					{
 						N: model.N + 1,
 						o: $author$project$Main$Answered(answer),
-						V: A2($author$project$Card$isCorrect, card, answer) ? (model.V + 1) : model.V
+						U: A2($author$project$Card$isCorrect, card, answer) ? (model.U + 1) : model.U
 					}),
 				A2(
 					$elm$core$Task$attempt,
@@ -6841,7 +7237,7 @@ var $author$project$Main$typeInto = F3(
 				case 3:
 					return _Utils_Tuple2((_char >= '1') && (_char <= '7'), false);
 				case 2:
-					var typeable = _v1.a.as;
+					var typeable = _v1.a.ap;
 					return _Utils_Tuple2(typeable && ((_char >= '1') && (_char <= '7')), false);
 				default:
 					return _Utils_Tuple2(false, false);
@@ -6849,15 +7245,15 @@ var $author$project$Main$typeInto = F3(
 		}();
 		var startsAnswer = _v0.a;
 		var takesAccidental = _v0.b;
-		return (takesAccidental && ((_char === '#') && (!_Utils_eq(draft.X, $elm$core$Maybe$Nothing)))) ? _Utils_update(
+		return (takesAccidental && ((_char === '#') && (!_Utils_eq(draft.W, $elm$core$Maybe$Nothing)))) ? _Utils_update(
 			draft,
-			{M: 1}) : ((takesAccidental && ((_char === 'b') && (!_Utils_eq(draft.X, $elm$core$Maybe$Nothing)))) ? _Utils_update(
+			{M: 1}) : ((takesAccidental && ((_char === 'b') && (!_Utils_eq(draft.W, $elm$core$Maybe$Nothing)))) ? _Utils_update(
 			draft,
 			{M: -1}) : (startsAnswer ? _Utils_update(
 			draft,
 			{
 				M: 0,
-				X: $elm$core$Maybe$Just(_char)
+				W: $elm$core$Maybe$Just(_char)
 			}) : draft));
 	});
 var $author$project$Main$update = F2(
@@ -6941,26 +7337,29 @@ var $author$project$Main$update = F2(
 				}
 			case 7:
 				var change = msg.a;
-				return $author$project$Main$deal(
-					_Utils_update(
-						model,
-						{
-							af: change(model.af)
-						}));
+				return $author$project$Main$save(
+					$author$project$Main$deal(
+						_Utils_update(
+							model,
+							{
+								a$: change(model.a$)
+							})));
 			case 8:
 				var change = msg.a;
-				return $author$project$Main$deal(
-					_Utils_update(
-						model,
-						{
-							ab: change(model.ab)
-						}));
+				return $author$project$Main$save(
+					$author$project$Main$deal(
+						_Utils_update(
+							model,
+							{
+								aE: change(model.aE)
+							})));
 			case 6:
 				var practice = msg.a;
-				var _v8 = $author$project$Main$deal(
-					_Utils_update(
-						model,
-						{N: 0, t: _List_Nil, T: practice, V: 0}));
+				var _v8 = $author$project$Main$save(
+					$author$project$Main$deal(
+						_Utils_update(
+							model,
+							{N: 0, t: _List_Nil, aZ: practice, U: 0})));
 				var switched = _v8.a;
 				var dealing = _v8.b;
 				return _Utils_Tuple2(
@@ -6977,18 +7376,21 @@ var $author$project$Main$update = F2(
 							])));
 			case 9:
 				var labels = msg.a;
-				return _Utils_Tuple2(
-					_Utils_update(
-						model,
-						{bq: labels}),
-					$elm$core$Platform$Cmd$none);
+				return $author$project$Main$save(
+					_Utils_Tuple2(
+						_Utils_update(
+							model,
+							{bq: labels}),
+						$elm$core$Platform$Cmd$none));
+			case 10:
+				var hash = msg.a;
+				return $author$project$Main$start(hash);
 			default:
 				return _Utils_Tuple2(model, $elm$core$Platform$Cmd$none);
 		}
 	});
-var $author$project$Main$DegreesAlone = 1;
+var $elm$json$Json$Decode$value = _Json_decodeValue;
 var $elm$html$Html$a = _VirtualDom_node('a');
-var $elm$json$Json$Encode$string = _Json_wrap;
 var $elm$html$Html$Attributes$stringProperty = F2(
 	function (key, string) {
 		return A2(
@@ -7022,7 +7424,7 @@ var $author$project$Main$scoreText = function (model) {
 			return $elm$core$String$fromInt(count) + ' cards left';
 		}
 	}();
-	return (!model.N) ? left : ($elm$core$String$fromInt(model.V) + (' of ' + ($elm$core$String$fromInt(model.N) + (' right, ' + left))));
+	return (!model.N) ? left : ($elm$core$String$fromInt(model.U) + (' of ' + ($elm$core$String$fromInt(model.N) + (' right, ' + left))));
 };
 var $elm$html$Html$section = _VirtualDom_node('section');
 var $elm$virtual_dom$VirtualDom$text = _VirtualDom_text;
@@ -7055,7 +7457,7 @@ var $author$project$Main$hint = function (card) {
 		case 3:
 			return 'Or type it as a number, like 4, then press Enter.';
 		case 2:
-			var typeable = _v0.a.as;
+			var typeable = _v0.a.ap;
 			return typeable ? 'Or type its number, like 4, then press Enter.' : '';
 		default:
 			return 'Pick its slice on the circle, with the tonic at the top. The arrow keys and Enter work too.';
@@ -7108,36 +7510,6 @@ var $author$project$Main$pickedHour = function (phase) {
 		}
 	}
 };
-var $author$project$Theory$degreeName = F2(
-	function (mode, degree) {
-		switch (degree) {
-			case 0:
-				return 'tonic';
-			case 1:
-				return 'supertonic';
-			case 2:
-				return 'mediant';
-			case 3:
-				return 'subdominant';
-			case 4:
-				return 'dominant';
-			case 5:
-				return 'submediant';
-			default:
-				if (!mode) {
-					return 'leading tone';
-				} else {
-					return 'subtonic';
-				}
-		}
-	});
-var $author$project$Theory$modeName = function (mode) {
-	if (!mode) {
-		return 'major';
-	} else {
-		return 'minor';
-	}
-};
 var $elm$core$Bitwise$shiftRightBy = _Bitwise_shiftRightBy;
 var $elm$core$String$repeatHelp = F3(
 	function (n, chunk, result) {
@@ -7163,12 +7535,12 @@ var $author$project$Theory$spell = F2(
 			letter,
 			A2($elm$core$String$repeat, accidentals, symbols.a1)) : _Utils_ap(
 			letter,
-			A2($elm$core$String$repeat, -accidentals, symbols.aL));
+			A2($elm$core$String$repeat, -accidentals, symbols.aJ));
 	});
 var $author$project$Theory$noteName = $author$project$Theory$spell(
-	{aL: '♭', a1: '♯'});
+	{aJ: '♭', a1: '♯'});
 var $author$project$Theory$keyName = function (key) {
-	return $author$project$Theory$noteName(key.aC) + ('\u00A0' + $author$project$Theory$modeName(key.J));
+	return $author$project$Theory$noteName(key.az) + ('\u00A0' + $author$project$Theory$modeName(key.J));
 };
 var $author$project$Theory$numeral = F2(
 	function (mode, degree) {
@@ -7408,10 +7780,10 @@ var $author$project$Circle$askedColors = _Utils_Tuple2('#9ad6ee', '#1d1430');
 var $author$project$Circle$bareDegreeMark = F3(
 	function (colors, mode, degree) {
 		return {
-			aa: colors,
+			_: colors,
 			D: A2($author$project$Theory$numeral, mode, degree),
 			J: mode,
-			ap: A2(
+			am: A2(
 				$elm$core$Basics$modBy,
 				12,
 				A2($author$project$Theory$degreeOffset, mode, degree))
@@ -7429,29 +7801,29 @@ var $author$project$Circle$degreeMark = F2(
 		var position = $author$project$Theory$position(
 			_Utils_update(
 				key,
-				{aC: note}));
+				{az: note}));
 		return {
-			aa: $author$project$Circle$hue(position),
+			_: $author$project$Circle$hue(position),
 			D: $author$project$Theory$noteName(note),
 			J: key.J,
-			ap: position
+			am: position
 		};
 	});
 var $author$project$Theory$shortKeyName = function (key) {
 	var _v0 = key.J;
 	if (!_v0) {
-		return $author$project$Theory$noteName(key.aC);
+		return $author$project$Theory$noteName(key.az);
 	} else {
-		return $author$project$Theory$noteName(key.aC) + 'm';
+		return $author$project$Theory$noteName(key.az) + 'm';
 	}
 };
 var $author$project$Circle$keyMark = function (key) {
 	return {
-		aa: $author$project$Circle$hue(
+		_: $author$project$Circle$hue(
 			$author$project$Theory$position(key)),
 		D: $author$project$Theory$shortKeyName(key),
 		J: key.J,
-		ap: $author$project$Theory$position(key)
+		am: $author$project$Theory$position(key)
 	};
 };
 var $author$project$DegreeQuestion$mode = function (question) {
@@ -7656,14 +8028,14 @@ var $author$project$Circle$slice = F3(
 			var _v3 = options.br;
 			if (!_v3.$) {
 				var mark = _v3.a;
-				return {aE: 'slice marked', aF: mark.aa.a, aO: mark.aa.b, D: mark.D};
+				return {aB: 'slice marked', aC: mark._.a, aM: mark._.b, D: mark.D};
 			} else {
-				return {aE: 'slice', aF: options.bC, aO: '#d9d0e6', D: options.bW};
+				return {aB: 'slice', aC: options.bC, aM: '#d9d0e6', D: options.bW};
 			}
 		}();
-		var _class = _v2.aE;
-		var ink = _v2.aO;
-		var color = _v2.aF;
+		var _class = _v2.aB;
+		var ink = _v2.aM;
+		var color = _v2.aC;
 		var label = _v2.D;
 		return A3(
 			$author$project$Markup$node,
@@ -7673,7 +8045,7 @@ var $author$project$Circle$slice = F3(
 					A2(
 					$author$project$Markup$attr,
 					'class',
-					options.ae ? (_class + ' picked') : _class)
+					options.ac ? (_class + ' picked') : _class)
 				]),
 			_List_fromArray(
 				[
@@ -7689,7 +8061,7 @@ var $author$project$Circle$slice = F3(
 								A3($author$project$Circle$sector, inner, outer, hour * 30)),
 								A2($author$project$Markup$attr, 'fill', color)
 							]),
-						options._),
+						options.Z),
 					_List_Nil),
 					A3(
 					$author$project$Markup$node,
@@ -7808,19 +8180,19 @@ var $author$project$Circle$markup = F2(
 					var _v3 = card.a;
 					var asked = _v3.a;
 					return (_Utils_eq(mode, asked) && (!(!hour))) ? {
-						_: _List_fromArray(
+						Z: _List_fromArray(
 							[
 								A2(
 								$author$project$Markup$attr,
 								'data-hour',
 								$elm$core$String$fromInt(hour))
 							]),
-						ae: _Utils_eq(
+						ac: _Utils_eq(
 							picked,
 							$elm$core$Maybe$Just(hour))
-					} : {_: _List_Nil, ae: false};
+					} : {Z: _List_Nil, ac: false};
 				} else {
-					return {_: _List_Nil, ae: false};
+					return {Z: _List_Nil, ac: false};
 				}
 			});
 		var marks = revealed ? _Utils_ap(
@@ -7832,13 +8204,13 @@ var $author$project$Circle$markup = F2(
 				return A3(
 					$author$project$Circle$slice,
 					{
-						_: pick._,
-						ae: pick.ae,
+						Z: pick.Z,
+						ac: pick.ac,
 						br: $elm$core$List$head(
 							A2(
 								$elm$core$List$filter,
 								function (m) {
-									return _Utils_eq(m.ap, hour) && _Utils_eq(m.J, mode);
+									return _Utils_eq(m.am, hour) && _Utils_eq(m.J, mode);
 								},
 								marks)),
 						bC: plainColor(hour),
@@ -8438,36 +8810,6 @@ var $author$project$Main$group = F2(
 					toggles)
 				]));
 	});
-var $elm$core$List$any = F2(
-	function (isOkay, list) {
-		any:
-		while (true) {
-			if (!list.b) {
-				return false;
-			} else {
-				var x = list.a;
-				var xs = list.b;
-				if (isOkay(x)) {
-					return true;
-				} else {
-					var $temp$isOkay = isOkay,
-						$temp$list = xs;
-					isOkay = $temp$isOkay;
-					list = $temp$list;
-					continue any;
-				}
-			}
-		}
-	});
-var $elm$core$List$member = F2(
-	function (x, xs) {
-		return A2(
-			$elm$core$List$any,
-			function (a) {
-				return _Utils_eq(a, x);
-			},
-			xs);
-	});
 var $author$project$Main$setMember = F4(
 	function (all, item, on, current) {
 		return A2(
@@ -8523,7 +8865,7 @@ var $author$project$Main$toggle = F3(
 	});
 var $author$project$Main$viewDegreeSettings = function (_v0) {
 	var labels = _v0.bq;
-	var degreeSettings = _v0.ab;
+	var degreeSettings = _v0.aE;
 	var change = function (toSettings) {
 		return function (on) {
 			return $author$project$Main$ChangeDegreeSettings(
@@ -8535,20 +8877,20 @@ var $author$project$Main$viewDegreeSettings = function (_v0) {
 			return A3(
 				$author$project$Main$toggle,
 				caption,
-				A2($elm$core$List$member, mode, degreeSettings.aU),
+				A2($elm$core$List$member, mode, degreeSettings.aS),
 				change(
 					F2(
 						function (on, s) {
 							return _Utils_update(
 								s,
 								{
-									aU: A4(
+									aS: A4(
 										$author$project$Main$setMember,
 										_List_fromArray(
 											[0, 1]),
 										mode,
 										on,
-										s.aU)
+										s.aS)
 								});
 						})));
 		});
@@ -8562,45 +8904,17 @@ var $author$project$Main$viewDegreeSettings = function (_v0) {
 					A3(
 					$author$project$Main$toggle,
 					'Numeral to name',
-					degreeSettings.aV,
+					degreeSettings.aT,
 					change(
 						F2(
 							function (on, s) {
 								return _Utils_update(
 									s,
-									{aV: on});
+									{aT: on});
 							}))),
 					A3(
 					$author$project$Main$toggle,
 					'Name to numeral',
-					degreeSettings.aY,
-					change(
-						F2(
-							function (on, s) {
-								return _Utils_update(
-									s,
-									{aY: on});
-							})))
-				])),
-			A2(
-			$author$project$Main$group,
-			'Places on the circle',
-			_List_fromArray(
-				[
-					A3(
-					$author$project$Main$toggle,
-					'Name to place',
-					degreeSettings.a_,
-					change(
-						F2(
-							function (on, s) {
-								return _Utils_update(
-									s,
-									{a_: on});
-							}))),
-					A3(
-					$author$project$Main$toggle,
-					'Place to name',
 					degreeSettings.aW,
 					change(
 						F2(
@@ -8612,30 +8926,58 @@ var $author$project$Main$viewDegreeSettings = function (_v0) {
 				])),
 			A2(
 			$author$project$Main$group,
+			'Places on the circle',
+			_List_fromArray(
+				[
+					A3(
+					$author$project$Main$toggle,
+					'Name to place',
+					degreeSettings.aY,
+					change(
+						F2(
+							function (on, s) {
+								return _Utils_update(
+									s,
+									{aY: on});
+							}))),
+					A3(
+					$author$project$Main$toggle,
+					'Place to name',
+					degreeSettings.aU,
+					change(
+						F2(
+							function (on, s) {
+								return _Utils_update(
+									s,
+									{aU: on});
+							})))
+				])),
+			A2(
+			$author$project$Main$group,
 			'Fifths between degrees',
 			_List_fromArray(
 				[
 					A3(
 					$author$project$Main$toggle,
 					'A fifth above',
-					degreeSettings.aJ,
+					degreeSettings.aH,
 					change(
 						F2(
 							function (on, s) {
 								return _Utils_update(
 									s,
-									{aJ: on});
+									{aH: on});
 							}))),
 					A3(
 					$author$project$Main$toggle,
 					'A fifth below',
-					degreeSettings.aK,
+					degreeSettings.aI,
 					change(
 						F2(
 							function (on, s) {
 								return _Utils_update(
 									s,
-									{aK: on});
+									{aI: on});
 							})))
 				])),
 			A2(
@@ -8679,7 +9021,7 @@ var $author$project$Main$degreeCaption = function (degree) {
 var $elm$html$Html$Attributes$name = $elm$html$Html$Attributes$stringProperty('name');
 var $author$project$Main$viewSettings = function (_v0) {
 	var labels = _v0.bq;
-	var settings = _v0.af;
+	var settings = _v0.a$;
 	var limit = F2(
 		function (count, caption) {
 			return A2(
@@ -8697,14 +9039,14 @@ var $author$project$Main$viewSettings = function (_v0) {
 								$elm$html$Html$Attributes$type_('radio'),
 								$elm$html$Html$Attributes$name('limit'),
 								$elm$html$Html$Attributes$checked(
-								_Utils_eq(settings.ax, count)),
+								_Utils_eq(settings.au, count)),
 								$elm$html$Html$Events$onCheck(
 								function (_v1) {
 									return $author$project$Main$ChangeSettings(
 										function (s) {
 											return _Utils_update(
 												s,
-												{ax: count});
+												{au: count});
 										});
 								})
 							]),
@@ -8728,14 +9070,14 @@ var $author$project$Main$viewSettings = function (_v0) {
 		return A3(
 			$author$project$Main$toggle,
 			$author$project$Main$degreeCaption(degree),
-			A2($elm$core$List$member, degree, settings.aH),
+			A2($elm$core$List$member, degree, settings.aF),
 			change(
 				F2(
 					function (on, s) {
 						return _Utils_update(
 							s,
 							{
-								aH: A4($author$project$Main$setMember, $author$project$Theory$allDegrees, degree, on, s.aH)
+								aF: A4($author$project$Main$setMember, $author$project$Theory$allDegrees, degree, on, s.aF)
 							});
 					})));
 	};
@@ -8744,20 +9086,20 @@ var $author$project$Main$viewSettings = function (_v0) {
 			return A3(
 				$author$project$Main$toggle,
 				caption,
-				A2($elm$core$List$member, mode, settings.aU),
+				A2($elm$core$List$member, mode, settings.aS),
 				change(
 					F2(
 						function (on, s) {
 							return _Utils_update(
 								s,
 								{
-									aU: A4(
+									aS: A4(
 										$author$project$Main$setMember,
 										_List_fromArray(
 											[0, 1]),
 										mode,
 										on,
-										s.aU)
+										s.aS)
 								});
 						})));
 		});
@@ -8771,6 +9113,17 @@ var $author$project$Main$viewSettings = function (_v0) {
 					A3(
 					$author$project$Main$toggle,
 					'Major to minor',
+					settings.aP,
+					change(
+						F2(
+							function (on, s) {
+								return _Utils_update(
+									s,
+									{aP: on});
+							}))),
+					A3(
+					$author$project$Main$toggle,
+					'Minor to major',
 					settings.aR,
 					change(
 						F2(
@@ -8778,17 +9131,6 @@ var $author$project$Main$viewSettings = function (_v0) {
 								return _Utils_update(
 									s,
 									{aR: on});
-							}))),
-					A3(
-					$author$project$Main$toggle,
-					'Minor to major',
-					settings.aT,
-					change(
-						F2(
-							function (on, s) {
-								return _Utils_update(
-									s,
-									{aT: on});
 							})))
 				])),
 			A2(
@@ -8799,24 +9141,24 @@ var $author$project$Main$viewSettings = function (_v0) {
 					A3(
 					$author$project$Main$toggle,
 					'Name the note',
-					settings.aG,
+					settings.aD,
 					change(
 						F2(
 							function (on, s) {
 								return _Utils_update(
 									s,
-									{aG: on});
+									{aD: on});
 							}))),
 					A3(
 					$author$project$Main$toggle,
 					'Name the key',
-					settings.aP,
+					settings.aN,
 					change(
 						F2(
 							function (on, s) {
 								return _Utils_update(
 									s,
-									{aP: on});
+									{aN: on});
 							})))
 				])),
 			A2(
@@ -8842,13 +9184,13 @@ var $author$project$Main$viewSettings = function (_v0) {
 					A3(
 					$author$project$Main$toggle,
 					'Signature to key',
-					settings.aQ,
+					settings.aO,
 					change(
 						F2(
 							function (on, s) {
 								return _Utils_update(
 									s,
-									{aQ: on});
+									{aO: on});
 							})))
 				])),
 			A2(
@@ -8929,8 +9271,8 @@ var $author$project$Main$view = function (model) {
 							]),
 						_List_fromArray(
 							[
-								A3($author$project$Main$viewSwitch, model.T, 0, 'Notes and keys'),
-								A3($author$project$Main$viewSwitch, model.T, 1, 'Degrees only')
+								A3($author$project$Main$viewSwitch, model.aZ, 0, 'Notes and keys'),
+								A3($author$project$Main$viewSwitch, model.aZ, 1, 'Degrees only')
 							])),
 						A2(
 						$elm$html$Html$p,
@@ -8978,7 +9320,7 @@ var $author$project$Main$view = function (model) {
 								$elm$html$Html$text('What to practice')
 							])),
 					function () {
-						var _v1 = model.T;
+						var _v1 = model.aZ;
 						if (!_v1) {
 							return $author$project$Main$viewSettings(model);
 						} else {
@@ -9033,14 +9375,16 @@ var $author$project$Main$view = function (model) {
 };
 var $author$project$Main$main = $elm$browser$Browser$element(
 	{
-		cn: function (_v0) {
-			return $author$project$Main$init;
-		},
-		cL: function (_v1) {
-			return $elm$browser$Browser$Events$onKeyDown($author$project$Main$keyDecoder);
+		cn: $author$project$Main$init,
+		cL: function (_v0) {
+			return $elm$core$Platform$Sub$batch(
+				_List_fromArray(
+					[
+						$elm$browser$Browser$Events$onKeyDown($author$project$Main$keyDecoder),
+						$author$project$Main$hashChanged($author$project$Main$HashChanged)
+					]));
 		},
 		cQ: $author$project$Main$update,
 		cR: $author$project$Main$view
 	});
-_Platform_export({'Main':{'init':$author$project$Main$main(
-	$elm$json$Json$Decode$succeed(0))(0)}});}(this));
+_Platform_export({'Main':{'init':$author$project$Main$main($elm$json$Json$Decode$value)(0)}});}(this));

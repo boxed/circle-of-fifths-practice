@@ -9,6 +9,11 @@
 <body>
 <div id="app"></div>
 <script src="elm.js"></script>
-<script>Elm.Main.init({ node: document.getElementById("app") });</script>
+<script>
+const app = Elm.Main.init({ node: document.getElementById("app"), flags: location.hash });
+// Replacing the address keeps every toggle out of the browser history.
+app.ports?.saveHash.subscribe(hash => history.replaceState(null, "", hash));
+addEventListener("hashchange", () => app.ports?.hashChanged.send(location.hash));
+</script>
 </body>
 </html>

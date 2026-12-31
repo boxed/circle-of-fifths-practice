@@ -7,6 +7,8 @@ Flashcards for the circle of fifths, in major and minor and in both directions:
 
 **[Practice here](https://boxed.github.io/circle-of-fifths-practice/)**
 
+The address holds your settings, so you can bookmark or share them.
+
 To build and run it locally:
 
     elm make src/Main.elm --optimize --output=elm.js
@@ -31,6 +33,7 @@ Importing a new version updates the existing cards and keeps their progress, as 
 - `src/DegreeQuestion.elm`: the degrees only questions
 - `src/Circle.elm`: draws the circle
 - `src/Markup.elm`: SVG for both the page and the Anki cards
+- `src/Link.elm`: the settings as a URL
 - `src/Main.elm`: the practice app
 - `src/Export.elm`: the cards as data, for `anki/build.py`
 

@@ -1,4 +1,4 @@
-module Main exposing (main)
+port module Main exposing (main)
 
 import Browser
 import Browser.Dom
@@ -10,17 +10,28 @@ import Html exposing (Html, a, button, div, fieldset, footer, h1, h2, header, in
 import Html.Attributes exposing (attribute, checked, class, classList, disabled, download, href, id, name, type_)
 import Html.Events exposing (on, onCheck, onClick)
 import Json.Decode as Decode
+import Link exposing (Practice(..))
 import Random
 import Task
 import Theory exposing (Degree(..), Mode(..))
 
 
-main : Program () Model Msg
+{-| Shows the current choices in the address bar.
+-}
+port saveHash : String -> Cmd msg
+
+
+{-| The user edited the address, or followed a link to this page.
+-}
+port hashChanged : (String -> msg) -> Sub msg
+
+
+main : Program Decode.Value Model Msg
 main =
     Browser.element
-        { init = \_ -> init
+        { init = init
         , update = update
-        , subscriptions = \_ -> Browser.Events.onKeyDown keyDecoder
+        , subscriptions = \_ -> Sub.batch [ Browser.Events.onKeyDown keyDecoder, hashChanged HashChanged ]
         , view = view
         }
 
@@ -41,11 +52,6 @@ type alias Model =
     }
 
 
-type Practice
-    = NotesAndKeys
-    | DegreesAlone
-
-
 type Phase
     = Asking Draft
     | Answered Answer
@@ -63,18 +69,26 @@ emptyDraft =
     { symbol = Nothing, accidental = 0, hour = 0 }
 
 
-init : ( Model, Cmd Msg )
-init =
-    deal
-        { practice = NotesAndKeys
-        , settings = Card.defaultSettings
-        , degreeSettings = DegreeQuestion.defaultSettings
-        , labels = False
-        , cards = []
-        , phase = Asking emptyDraft
-        , right = 0
-        , answered = 0
-        }
+init : Decode.Value -> ( Model, Cmd Msg )
+init flags =
+    Decode.decodeValue Decode.string flags
+        |> Result.withDefault ""
+        |> start
+
+
+start : String -> ( Model, Cmd Msg )
+start hash =
+    deal <|
+        Link.fromHash hash
+            { practice = NotesAndKeys
+            , settings = Card.defaultSettings
+            , degreeSettings = DegreeQuestion.defaultSettings
+            , labels = False
+            , cards = []
+            , phase = Asking emptyDraft
+            , right = 0
+            , answered = 0
+            }
 
 
 deal : Model -> ( Model, Cmd Msg )
@@ -117,6 +131,7 @@ type Msg
     | ChangeSettings (Settings -> Settings)
     | ChangeDegreeSettings (DegreeQuestion.Settings -> DegreeQuestion.Settings)
     | ShowLabels Bool
+    | HashChanged String
     | Focused
 
 
@@ -165,15 +180,15 @@ update msg model =
                     ( model, Cmd.none )
 
         ChangeSettings change ->
-            deal { model | settings = change model.settings }
+            save (deal { model | settings = change model.settings })
 
         ChangeDegreeSettings change ->
-            deal { model | degreeSettings = change model.degreeSettings }
+            save (deal { model | degreeSettings = change model.degreeSettings })
 
         Switch practice ->
             let
                 ( switched, dealing ) =
-                    deal { model | practice = practice, cards = [], right = 0, answered = 0 }
+                    save (deal { model | practice = practice, cards = [], right = 0, answered = 0 })
             in
             -- Without focus on the button, Enter goes to the card again.
             ( switched
@@ -181,10 +196,18 @@ update msg model =
             )
 
         ShowLabels labels ->
-            ( { model | labels = labels }, Cmd.none )
+            save ( { model | labels = labels }, Cmd.none )
+
+        HashChanged hash ->
+            start hash
 
         Focused ->
             ( model, Cmd.none )
+
+
+save : ( Model, Cmd Msg ) -> ( Model, Cmd Msg )
+save ( model, command ) =
+    ( model, Cmd.batch [ command, saveHash (Link.toHash model) ] )
 
 
 submit : Answer -> Model -> ( Model, Cmd Msg )
