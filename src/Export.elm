@@ -5,6 +5,7 @@ port module Export exposing (main)
 
 import Card exposing (Card(..))
 import Circle
+import DegreeQuestion exposing (Direction(..), Question(..))
 import Json.Encode as Encode
 import Markup
 import Theory exposing (Degree(..), Key, Mode(..))
@@ -16,7 +17,7 @@ port cards : Encode.Value -> Cmd msg
 main : Program () () ()
 main =
     Platform.worker
-        { init = \_ -> ( (), cards (Encode.list encode (List.sortBy order everything)) )
+        { init = \_ -> ( (), cards (Encode.list encode (List.sortBy order everything ++ List.map DegreesOnly (DegreeQuestion.deck DegreeQuestion.defaultSettings))) )
         , update = \_ _ -> ( (), Cmd.none )
         , subscriptions = \_ -> Sub.none
         }
@@ -41,7 +42,7 @@ encode : Card -> Encode.Value
 encode card =
     let
         circle revealed =
-            Circle.markup { labels = False, revealed = revealed } card
+            Circle.markup { labels = False, revealed = revealed, picked = Nothing } card
                 |> Markup.toString
                 |> Encode.string
 
@@ -49,7 +50,17 @@ encode card =
             describe card
     in
     Encode.object
-        [ ( "id", Encode.string (Card.id card) )
+        [ ( "package"
+          , Encode.string
+                (case card of
+                    DegreesOnly _ ->
+                        "circle-of-fifths-degrees"
+
+                    _ ->
+                        "circle-of-fifths"
+                )
+          )
+        , ( "id", Encode.string (Card.id card) )
         , ( "deck", Encode.string deck )
         , ( "tags", Encode.list Encode.string tags )
         , ( "question", Encode.string (Card.prompt card) )
@@ -68,13 +79,8 @@ describe card =
         mode key =
             Theory.modeName key.mode
 
-        degreeTag degree =
-            case degree of
-                Seventh ->
-                    "seventh"
-
-                _ ->
-                    Theory.degreeName Major degree
+        degreeTag =
+            Theory.degreeId
     in
     case card of
         Relative key ->
@@ -91,6 +97,35 @@ describe card =
 
         KeyOfDegree degree key ->
             { deck = "4 Keys from scale degrees", tags = [ degreeTag degree, mode key ] }
+
+        DegreesOnly question ->
+            let
+                ( deck, kind ) =
+                    case question of
+                        NameByNumber _ _ ->
+                            ( "1 Names and numbers", "number-to-name" )
+
+                        NumberByName _ _ ->
+                            ( "1 Names and numbers", "name-to-number" )
+
+                        PlaceByName _ _ ->
+                            ( "2 Places on the circle", "name-to-place" )
+
+                        NameByPlace _ _ ->
+                            ( "2 Places on the circle", "place-to-name" )
+
+                        FifthFrom Above _ _ ->
+                            ( "3 Fifths between degrees", "fifth-above" )
+
+                        FifthFrom Below _ _ ->
+                            ( "3 Fifths between degrees", "fifth-below" )
+            in
+            { deck = deck
+            , tags =
+                kind
+                    :: degreeTag (DegreeQuestion.target question)
+                    :: List.map Theory.modeName (DegreeQuestion.modes question)
+            }
 
 
 {-| One degree at a time, the most useful first, and simple keys before keys
@@ -121,6 +156,9 @@ order card =
 
                 Seventh ->
                     5
+
+                Tonic ->
+                    6
     in
     case card of
         Relative key ->
@@ -137,3 +175,7 @@ order card =
 
         KeyOfDegree degree key ->
             ( rank degree, accidentals key )
+
+        DegreesOnly _ ->
+            -- Already in a good order.
+            ( 0, 0 )

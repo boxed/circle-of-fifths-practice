@@ -1,7 +1,7 @@
 # /// script
 # dependencies = ["genanki==0.13.1"]
 # ///
-"""Builds circle-of-fifths.apkg from the cards defined in src/Card.elm."""
+"""Builds the Anki decks from the cards defined in src/Card.elm."""
 
 import json
 import subprocess
@@ -16,10 +16,19 @@ TMP = ROOT / "tmp" / "anki-build"
 # Never change these: Anki uses them to recognize the deck on re-import.
 MODEL_ID = 1735482301
 DECK_IDS = {
-    "1 Relative keys": 1735482311,
-    "2 Key signatures": 1735482312,
-    "3 Scale degrees": 1735482313,
-    "4 Keys from scale degrees": 1735482314,
+    "Circle of fifths::1 Relative keys": 1735482311,
+    "Circle of fifths::2 Key signatures": 1735482312,
+    "Circle of fifths::3 Scale degrees": 1735482313,
+    "Circle of fifths::4 Keys from scale degrees": 1735482314,
+    "Circle of fifths (degrees only)::1 Names and numbers": 1735482321,
+    "Circle of fifths (degrees only)::2 Places on the circle": 1735482322,
+    "Circle of fifths (degrees only)::3 Fifths between degrees": 1735482323,
+}
+
+# File name to top deck.
+PACKAGES = {
+    "circle-of-fifths": "Circle of fifths",
+    "circle-of-fifths-degrees": "Circle of fifths (degrees only)",
 }
 
 FIELDS = ["Question", "Answer", "Explanation", "Question circle", "Answer circle"]
@@ -73,14 +82,12 @@ def compress(source, target):
             new.writestr(name, old.read(name))
 
 
-def main():
-    decks = {
-        name: genanki.Deck(deck_id, f"Circle of fifths::{name}")
-        for name, deck_id in DECK_IDS.items()
-    }
-    cards = export_cards()
+def build(package, cards):
+    decks = {}
     for position, card in enumerate(cards):
-        decks[card["deck"]].add_note(
+        name = f"{PACKAGES[package]}::{card['deck']}"
+        deck = decks.setdefault(name, genanki.Deck(DECK_IDS[name], name))
+        deck.add_note(
             genanki.Note(
                 model=MODEL,
                 fields=[
@@ -95,11 +102,17 @@ def main():
                 due=position,
             )
         )
-    output = ROOT / "circle-of-fifths.apkg"
+    output = ROOT / f"{package}.apkg"
     uncompressed = TMP / "uncompressed.apkg"
     genanki.Package(list(decks.values())).write_to_file(uncompressed)
     compress(uncompressed, output)
     print(f"{len(cards)} cards, {output.stat().st_size // 1024} kB: {output}")
+
+
+def main():
+    cards = export_cards()
+    for package in PACKAGES:
+        build(package, [card for card in cards if card["package"] == package])
 
 
 if __name__ == "__main__":

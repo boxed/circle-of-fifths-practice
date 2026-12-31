@@ -8,32 +8,85 @@ circle of fifths.
 -}
 
 import Card exposing (Card(..))
+import DegreeQuestion exposing (Question(..))
 import Html exposing (Html)
 import Markup exposing (Node, attr, node, text)
-import Theory exposing (Key, Mode(..))
+import Theory exposing (Degree(..), Key, Mode(..))
 
 
 {-| A highlighted slice. The label is the exact spelling in question, which can
 differ from the usual one: the leading tone of F♯ major is E♯, where F sits.
 -}
 type alias Mark =
-    { position : Int, mode : Mode, label : String }
+    { position : Int, mode : Mode, label : String, colors : ( String, String ) }
 
 
-view : { labels : Bool, revealed : Bool } -> Card -> Html msg
+type alias Options =
+    { labels : Bool
+    , revealed : Bool
+    , picked : Maybe Int -- hour chosen by the user, when asked for a place
+    }
+
+
+view : Options -> Card -> Html msg
 view options card =
     Markup.toSvg (markup options card)
 
 
-markup : { labels : Bool, revealed : Bool } -> Card -> Node
-markup { labels, revealed } card =
+markup : Options -> Card -> Node
+markup { labels, revealed, picked } card =
     let
         marks =
             if revealed then
-                question card ++ solution card
+                -- The first mark on a slice wins.
+                solution card ++ question card
 
             else
                 question card
+
+        usual mode hour =
+            if labels || revealed then
+                usualLabel card mode hour
+
+            else
+                ""
+
+        plainColor hour =
+            case card of
+                DegreesOnly _ ->
+                    neutral
+
+                _ ->
+                    Tuple.first (hue hour)
+
+        pickAttributes mode hour =
+            case card of
+                DegreesOnly (PlaceByName asked _) ->
+                    if mode == asked && hour /= 0 then
+                        { isPicked = picked == Just hour
+                        , attributes = [ attr "data-hour" (String.fromInt hour) ]
+                        }
+
+                    else
+                        { isPicked = False, attributes = [] }
+
+                _ ->
+                    { isPicked = False, attributes = [] }
+
+        toSlice mode hour =
+            let
+                pick =
+                    pickAttributes mode hour
+            in
+            slice
+                { mark = List.head (List.filter (\m -> m.position == hour && m.mode == mode) marks)
+                , usualLabel = usual mode hour
+                , plainColor = plainColor hour
+                , isPicked = pick.isPicked
+                , attributes = pick.attributes
+                }
+                mode
+                hour
     in
     node "svg"
         [ attr "viewBox" "-200 -200 400 400"
@@ -43,11 +96,46 @@ markup { labels, revealed } card =
         ]
         (List.concatMap
             (\mode ->
-                List.map (slice (labels || revealed) marks mode) (List.range 0 11)
+                -- The picked slice goes last, so its outline is on top.
+                List.range 0 11
+                    |> List.partition (\hour -> picked /= Just hour)
+                    |> (\( others, last ) -> List.map (toSlice mode) (others ++ last))
             )
             [ Major, Minor ]
             ++ [ center revealed card ]
         )
+
+
+{-| Without keys, the key colors mean nothing, so degrees get their own: the
+tonic, the slice asked about and the answer.
+-}
+neutral : String
+neutral =
+    "#a897c8"
+
+
+tonicColors : ( String, String )
+tonicColors =
+    ( "#f6f1fb", "#1d1430" )
+
+
+askedColors : ( String, String )
+askedColors =
+    ( "#9ad6ee", "#1d1430" )
+
+
+answerColors : ( String, String )
+answerColors =
+    ( "#f4cf3a", "#1d1430" )
+
+
+bareDegreeMark : ( String, String ) -> Mode -> Theory.Degree -> Mark
+bareDegreeMark colors mode degree =
+    { position = modBy 12 (Theory.degreeOffset mode degree)
+    , mode = mode
+    , label = String.fromInt (Theory.degreeNumber degree)
+    , colors = colors
+    }
 
 
 keyMark : Key -> Mark
@@ -55,6 +143,7 @@ keyMark key =
     { position = Theory.position key
     , mode = key.mode
     , label = Theory.shortKeyName key
+    , colors = hue (Theory.position key)
     }
 
 
@@ -66,10 +155,14 @@ degreeMark degree key =
     let
         note =
             Theory.degreeNote degree key
+
+        position =
+            Theory.position { key | tonic = note }
     in
-    { position = Theory.position { key | tonic = note }
+    { position = position
     , mode = key.mode
     , label = Theory.noteName note
+    , colors = hue position
     }
 
 
@@ -92,6 +185,26 @@ question card =
         KeyOfSignature _ ->
             []
 
+        DegreesOnly degreeQuestion ->
+            let
+                tonics =
+                    DegreeQuestion.modes degreeQuestion
+                        |> List.map (\mode -> bareDegreeMark tonicColors mode Tonic)
+            in
+            case degreeQuestion of
+                NameByPlace mode degree ->
+                    let
+                        mark =
+                            bareDegreeMark askedColors mode degree
+                    in
+                    { mark | label = "?" } :: tonics
+
+                FifthFrom _ mode degree ->
+                    bareDegreeMark askedColors mode degree :: tonics
+
+                _ ->
+                    tonics
+
 
 solution : Card -> List Mark
 solution card =
@@ -110,6 +223,11 @@ solution card =
 
         KeyOfSignature key ->
             [ keyMark key ]
+
+        DegreesOnly degreeQuestion ->
+            DegreeQuestion.modes degreeQuestion
+                |> List.map
+                    (\mode -> bareDegreeMark answerColors mode (DegreeQuestion.target degreeQuestion))
 
 
 center : Bool -> Card -> Node
@@ -147,14 +265,18 @@ compactSignature count =
         String.fromInt -count ++ "♭"
 
 
-slice : Bool -> List Mark -> Mode -> Int -> Node
-slice showLabel marks mode hour =
+slice :
+    { mark : Maybe Mark
+    , usualLabel : String
+    , plainColor : String
+    , isPicked : Bool
+    , attributes : List Markup.Attribute
+    }
+    -> Mode
+    -> Int
+    -> Node
+slice options mode hour =
     let
-        mark =
-            marks
-                |> List.filter (\m -> m.position == hour && m.mode == mode)
-                |> List.head
-
         ( inner, outer ) =
             case mode of
                 Major ->
@@ -166,43 +288,40 @@ slice showLabel marks mode hour =
         middle =
             polar ((inner + outer) / 2) (toFloat hour * 30)
 
-        ( color, ink ) =
-            hue hour
-
-        ( label, isMarked ) =
-            case mark of
-                Just m ->
-                    ( m.label, True )
+        { label, color, ink, class } =
+            case options.mark of
+                Just mark ->
+                    { label = mark.label
+                    , color = Tuple.first mark.colors
+                    , ink = Tuple.second mark.colors
+                    , class = "slice marked"
+                    }
 
                 Nothing ->
-                    ( if showLabel then
-                        usualLabel mode hour
-
-                      else
-                        ""
-                    , False
-                    )
+                    { label = options.usualLabel
+                    , color = options.plainColor
+                    , ink = "#d9d0e6"
+                    , class = "slice"
+                    }
     in
     node "g"
         [ attr "class"
-            (if isMarked then
-                "slice marked"
+            (if options.isPicked then
+                class ++ " picked"
 
              else
-                "slice"
+                class
             )
         ]
-        [ node "path" [ attr "d" (sector inner outer (toFloat hour * 30)), attr "fill" color ] []
+        [ node "path"
+            ([ attr "d" (sector inner outer (toFloat hour * 30)), attr "fill" color ]
+                ++ options.attributes
+            )
+            []
         , node "text"
             [ attr "x" (coordinate (Tuple.first middle))
             , attr "y" (coordinate (Tuple.second middle))
-            , attr "fill"
-                (if isMarked then
-                    ink
-
-                 else
-                    "#d9d0e6"
-                )
+            , attr "fill" ink
             , attr "font-size" (String.fromInt (labelSize mode label))
             ]
             (labelLines (Tuple.first middle) label)
@@ -238,8 +357,24 @@ labelSize mode label =
             16
 
 
-usualLabel : Mode -> Int -> String
-usualLabel mode hour =
+usualLabel : Card -> Mode -> Int -> String
+usualLabel card mode hour =
+    case card of
+        DegreesOnly degreeQuestion ->
+            if List.member mode (DegreeQuestion.modes degreeQuestion) then
+                Theory.degreeAtHour mode hour
+                    |> Maybe.map (Theory.degreeNumber >> String.fromInt)
+                    |> Maybe.withDefault ""
+
+            else
+                ""
+
+        _ ->
+            keyLabel mode hour
+
+
+keyLabel : Mode -> Int -> String
+keyLabel mode hour =
     let
         name count =
             Theory.shortKeyName (Theory.keyFromSignature mode count)

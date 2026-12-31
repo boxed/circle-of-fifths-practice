@@ -5,9 +5,10 @@ import Browser.Dom
 import Browser.Events
 import Card exposing (Answer(..), Card, Settings, Verdict(..))
 import Circle
+import DegreeQuestion
 import Html exposing (Html, a, button, div, fieldset, footer, h1, h2, header, input, label, legend, main_, p, section, span, text)
 import Html.Attributes exposing (attribute, checked, class, classList, disabled, download, href, id, name, type_)
-import Html.Events exposing (onCheck, onClick)
+import Html.Events exposing (on, onCheck, onClick)
 import Json.Decode as Decode
 import Random
 import Task
@@ -29,7 +30,9 @@ main =
 
 
 type alias Model =
-    { settings : Settings
+    { practice : Practice
+    , settings : Settings
+    , degreeSettings : DegreeQuestion.Settings
     , labels : Bool
     , cards : List Card -- the head is the current card
     , phase : Phase
@@ -38,38 +41,54 @@ type alias Model =
     }
 
 
+type Practice
+    = NotesAndKeys
+    | DegreesAlone
+
+
 type Phase
     = Asking Draft
     | Answered Answer
 
 
-{-| An answer being typed: a letter or digit, then an accidental.
+{-| An answer being entered: a letter or digit, then an accidental. When asked
+for a place, the hour on the circle instead, where 0 is no choice yet.
 -}
 type alias Draft =
-    { symbol : Maybe Char, accidental : Int }
+    { symbol : Maybe Char, accidental : Int, hour : Int }
 
 
 emptyDraft : Draft
 emptyDraft =
-    { symbol = Nothing, accidental = 0 }
+    { symbol = Nothing, accidental = 0, hour = 0 }
 
 
 init : ( Model, Cmd Msg )
 init =
-    ( { settings = Card.defaultSettings
-      , labels = False
-      , cards = []
-      , phase = Asking emptyDraft
-      , right = 0
-      , answered = 0
-      }
-    , deal Card.defaultSettings
-    )
+    deal
+        { practice = NotesAndKeys
+        , settings = Card.defaultSettings
+        , degreeSettings = DegreeQuestion.defaultSettings
+        , labels = False
+        , cards = []
+        , phase = Asking emptyDraft
+        , right = 0
+        , answered = 0
+        }
 
 
-deal : Settings -> Cmd Msg
-deal settings =
-    Random.generate Dealt (shuffle (Card.deck settings))
+deal : Model -> ( Model, Cmd Msg )
+deal model =
+    let
+        deck =
+            case model.practice of
+                NotesAndKeys ->
+                    Card.deck model.settings
+
+                DegreesAlone ->
+                    List.map Card.DegreesOnly (DegreeQuestion.deck model.degreeSettings)
+    in
+    ( model, Random.generate Dealt (shuffle deck) )
 
 
 shuffle : List a -> Random.Generator (List a)
@@ -92,8 +111,11 @@ type Msg
     | Answer Answer
     | Next
     | Typed Char
+    | Move Int
     | Enter
+    | Switch Practice
     | ChangeSettings (Settings -> Settings)
+    | ChangeDegreeSettings (DegreeQuestion.Settings -> DegreeQuestion.Settings)
     | ShowLabels Bool
     | Focused
 
@@ -118,6 +140,14 @@ update msg model =
                 _ ->
                     ( model, Cmd.none )
 
+        Move steps ->
+            case ( model.phase, padFor model.cards ) of
+                ( Asking draft, Just PlacePad ) ->
+                    ( { model | phase = Asking { draft | hour = modBy 12 (draft.hour + steps) } }, Cmd.none )
+
+                _ ->
+                    ( model, Cmd.none )
+
         Enter ->
             case ( model.phase, model.cards ) of
                 ( Asking draft, card :: _ ) ->
@@ -135,11 +165,20 @@ update msg model =
                     ( model, Cmd.none )
 
         ChangeSettings change ->
+            deal { model | settings = change model.settings }
+
+        ChangeDegreeSettings change ->
+            deal { model | degreeSettings = change model.degreeSettings }
+
+        Switch practice ->
             let
-                settings =
-                    change model.settings
+                ( switched, dealing ) =
+                    deal { model | practice = practice, cards = [], right = 0, answered = 0 }
             in
-            ( { model | settings = settings }, deal settings )
+            -- Without focus on the button, Enter goes to the card again.
+            ( switched
+            , Cmd.batch [ dealing, Task.attempt (always Focused) (Browser.Dom.blur (switchId practice)) ]
+            )
 
         ShowLabels labels ->
             ( { model | labels = labels }, Cmd.none )
@@ -184,7 +223,7 @@ next model =
                         List.take 4 rest ++ card :: List.drop 4 rest
             in
             if List.isEmpty remaining then
-                ( model, deal model.settings )
+                deal model
 
             else
                 ( { model | cards = remaining, phase = Asking emptyDraft }, Cmd.none )
@@ -218,6 +257,12 @@ keyDecoder =
                     else
                         Decode.succeed Enter
 
+                else if key == "ArrowRight" then
+                    Decode.succeed (Move 1)
+
+                else if key == "ArrowLeft" then
+                    Decode.succeed (Move -1)
+
                 else
                     case String.toList key of
                         [ char ] ->
@@ -228,14 +273,47 @@ keyDecoder =
             )
 
 
-asksForSignature : Card -> Bool
-asksForSignature card =
-    case Card.answer card of
-        SignatureAnswer _ ->
-            True
+type Pad
+    = NotePad
+    | SignaturePad
+    | NamePad { mode : Mode, typeable : Bool }
+    | NumberPad
+    | PlacePad
 
-        NoteAnswer _ ->
-            False
+
+padFor : List Card -> Maybe Pad
+padFor cards =
+    Maybe.map cardPad (List.head cards)
+
+
+{-| How a card is answered.
+-}
+cardPad : Card -> Pad
+cardPad card =
+    case card of
+        Card.SignatureOfKey _ ->
+            SignaturePad
+
+        Card.DegreesOnly question ->
+            case question of
+                DegreeQuestion.PlaceByName _ _ ->
+                    PlacePad
+
+                DegreeQuestion.NumberByName _ _ ->
+                    NumberPad
+
+                DegreeQuestion.NameByNumber mode _ ->
+                    -- Typing the number from the question would be cheating.
+                    NamePad { mode = mode, typeable = False }
+
+                DegreeQuestion.NameByPlace mode _ ->
+                    NamePad { mode = mode, typeable = True }
+
+                DegreeQuestion.FifthFrom _ mode _ ->
+                    NamePad { mode = mode, typeable = True }
+
+        _ ->
+            NotePad
 
 
 {-| "b" means the note B at first, and a flat once a letter is there.
@@ -243,21 +321,31 @@ asksForSignature card =
 typeInto : Card -> Char -> Draft -> Draft
 typeInto card char draft =
     let
-        startsAnswer =
-            if asksForSignature card then
-                char >= '0' && char <= '6'
+        ( startsAnswer, takesAccidental ) =
+            case cardPad card of
+                NotePad ->
+                    ( char >= 'a' && char <= 'g', True )
 
-            else
-                char >= 'a' && char <= 'g'
+                SignaturePad ->
+                    ( char >= '0' && char <= '6', True )
+
+                NumberPad ->
+                    ( char >= '1' && char <= '7', False )
+
+                NamePad { typeable } ->
+                    ( typeable && char >= '1' && char <= '7', False )
+
+                PlacePad ->
+                    ( False, False )
     in
-    if char == '#' && draft.symbol /= Nothing then
+    if takesAccidental && char == '#' && draft.symbol /= Nothing then
         { draft | accidental = 1 }
 
-    else if char == 'b' && draft.symbol /= Nothing then
+    else if takesAccidental && char == 'b' && draft.symbol /= Nothing then
         { draft | accidental = -1 }
 
     else if startsAnswer then
-        { symbol = Just char, accidental = 0 }
+        { draft | symbol = Just char, accidental = 0 }
 
     else
         draft
@@ -265,25 +353,47 @@ typeInto card char draft =
 
 draftAnswer : Card -> Draft -> Maybe Answer
 draftAnswer card draft =
-    case draft.symbol of
-        Nothing ->
-            Nothing
+    let
+        digit =
+            draft.symbol |> Maybe.andThen (String.fromChar >> String.toInt)
 
-        Just symbol ->
-            if asksForSignature card then
-                case ( Char.toCode symbol - Char.toCode '0', draft.accidental ) of
-                    ( 0, _ ) ->
-                        Just (SignatureAnswer 0)
+        degree =
+            digit
+                |> Maybe.andThen
+                    (\n -> List.head (List.filter (\d -> Theory.degreeNumber d == n) Theory.scaleDegrees))
+    in
+    case cardPad card of
+        NotePad ->
+            draft.symbol
+                |> Maybe.andThen (\letter -> Theory.noteFromLetter letter draft.accidental)
+                |> Maybe.map NoteAnswer
 
-                    ( _, 0 ) ->
-                        Nothing
+        SignaturePad ->
+            case ( digit, draft.accidental ) of
+                ( Just 0, _ ) ->
+                    Just (SignatureAnswer 0)
 
-                    ( count, accidental ) ->
-                        Just (SignatureAnswer (count * accidental))
+                ( Just _, 0 ) ->
+                    Nothing
+
+                ( Just count, accidental ) ->
+                    Just (SignatureAnswer (count * accidental))
+
+                ( Nothing, _ ) ->
+                    Nothing
+
+        NumberPad ->
+            Maybe.map (DegreeQuestion.Number >> DegreeAnswer) degree
+
+        NamePad _ ->
+            Maybe.map (DegreeQuestion.Name >> DegreeAnswer) degree
+
+        PlacePad ->
+            if draft.hour == 0 then
+                Nothing
 
             else
-                Theory.noteFromLetter symbol draft.accidental
-                    |> Maybe.map NoteAnswer
+                Just (DegreeAnswer (DegreeQuestion.Place draft.hour))
 
 
 
@@ -295,6 +405,10 @@ view model =
     div [ class "page" ]
         [ header []
             [ h1 [] [ text "Circle of fifths" ]
+            , div [ class "switch" ]
+                [ viewSwitch model.practice NotesAndKeys "Notes and keys"
+                , viewSwitch model.practice DegreesAlone "Degrees only"
+                ]
             , p [ class "score" ] [ text (scoreText model) ]
             ]
         , case model.cards of
@@ -304,13 +418,49 @@ view model =
             [] ->
                 p [ class "empty" ]
                     [ text "Nothing to practice yet. Pick at least one kind of question below." ]
-        , viewSettings model
+        , section [ class "settings" ]
+            (h2 [] [ text "What to practice" ]
+                :: (case model.practice of
+                        NotesAndKeys ->
+                            viewSettings model
+
+                        DegreesAlone ->
+                            viewDegreeSettings model
+                   )
+            )
         , footer []
             [ h2 [] [ text "Practice in Anki" ]
-            , p [] [ text "Every question with the same circle, split into decks and tagged so you can pick what to learn." ]
-            , a [ class "download", href "circle-of-fifths.apkg", download "" ] [ text "Download Anki deck" ]
+            , p [] [ text "Every question with the same circle, tagged so you can pick what to learn." ]
+            , a [ class "download", href "circle-of-fifths.apkg", download "" ] [ text "Download notes and keys deck" ]
+            , a [ class "download", href "circle-of-fifths-degrees.apkg", download "" ] [ text "Download degrees only deck" ]
             ]
         ]
+
+
+viewSwitch : Practice -> Practice -> String -> Html Msg
+viewSwitch current practice caption =
+    button
+        [ id (switchId practice)
+        , attribute "aria-pressed"
+            (if current == practice then
+                "true"
+
+             else
+                "false"
+            )
+        , onClick (Switch practice)
+        ]
+        [ text caption ]
+
+
+switchId : Practice -> String
+switchId practice =
+    case practice of
+        NotesAndKeys ->
+            "switch-notes"
+
+        DegreesAlone ->
+            "switch-degrees"
 
 
 scoreText : Model -> String
@@ -348,8 +498,11 @@ viewCard model card =
     in
     main_ [ class "card" ]
         [ h2 [ class "prompt", attribute "aria-live" "polite" ] [ text (Card.prompt card) ]
-        , div [ class "wheel" ]
-            [ Circle.view { labels = model.labels, revealed = given /= Nothing } card ]
+        , div [ class "wheel", classList [ ( "pickable", given == Nothing ) ], on "click" pickDecoder ]
+            [ Circle.view
+                { labels = model.labels, revealed = given /= Nothing, picked = pickedHour model.phase }
+                card
+            ]
         , div [ class "respond" ]
             [ viewPad model.phase card
             , div [ class "feedback", attribute "aria-live" "polite" ]
@@ -358,19 +511,62 @@ viewCard model card =
                         viewFeedback card answer
 
                     Nothing ->
-                        [ p [ class "hint" ] [ text (typingHint card) ] ]
+                        [ p [ class "hint" ] [ text (hint card) ] ]
                 )
             ]
         ]
 
 
-typingHint : Card -> String
-typingHint card =
-    if asksForSignature card then
-        "Or type it, like 3# or 2b, then press Enter."
+{-| Slices that can be picked carry their hour.
+-}
+pickDecoder : Decode.Decoder Msg
+pickDecoder =
+    Decode.at [ "target", "dataset", "hour" ] Decode.string
+        |> Decode.andThen
+            (\hour ->
+                case String.toInt hour of
+                    Just h ->
+                        Decode.succeed (Answer (DegreeAnswer (DegreeQuestion.Place h)))
 
-    else
-        "Or type it, like f# or bb, then press Enter."
+                    Nothing ->
+                        Decode.fail "not an hour"
+            )
+
+
+pickedHour : Phase -> Maybe Int
+pickedHour phase =
+    case phase of
+        Asking draft ->
+            Just draft.hour
+
+        Answered (DegreeAnswer (DegreeQuestion.Place hour)) ->
+            Just hour
+
+        Answered _ ->
+            Nothing
+
+
+hint : Card -> String
+hint card =
+    case cardPad card of
+        NotePad ->
+            "Or type it, like f# or bb, then press Enter."
+
+        SignaturePad ->
+            "Or type it, like 3# or 2b, then press Enter."
+
+        NumberPad ->
+            "Or type it, then press Enter."
+
+        NamePad { typeable } ->
+            if typeable then
+                "Or type its number, then press Enter."
+
+            else
+                ""
+
+        PlacePad ->
+            "Pick its slice on the circle, where 1 is the tonic. The arrow keys and Enter work too."
 
 
 viewFeedback : Card -> Answer -> List (Html Msg)
@@ -404,23 +600,52 @@ viewPad phase card =
         option answer caption =
             viewOption phase card answer caption
     in
-    if asksForSignature card then
-        div [ class "pad signatures" ]
-            (List.map (\n -> option (SignatureAnswer n) (String.fromInt n ++ "♯")) (List.range 1 6)
-                ++ List.map (\n -> option (SignatureAnswer -n) (String.fromInt n ++ "♭")) (List.range 1 6)
-                ++ [ option (SignatureAnswer 0) "No sharps or flats" ]
-            )
-
-    else
-        div [ class "pad notes" ]
-            (List.concatMap
-                (\accidental ->
-                    String.toList "CDEFGAB"
-                        |> List.filterMap (\letter -> Theory.noteFromLetter letter accidental)
-                        |> List.map (\note -> option (NoteAnswer note) (Theory.noteName note))
+    case cardPad card of
+        SignaturePad ->
+            div [ class "pad signatures" ]
+                (List.map (\n -> option (SignatureAnswer n) (String.fromInt n ++ "♯")) (List.range 1 6)
+                    ++ List.map (\n -> option (SignatureAnswer -n) (String.fromInt n ++ "♭")) (List.range 1 6)
+                    ++ [ option (SignatureAnswer 0) "No sharps or flats" ]
                 )
-                [ 1, 0, -1 ]
-            )
+
+        NotePad ->
+            div [ class "pad notes" ]
+                (List.concatMap
+                    (\accidental ->
+                        String.toList "CDEFGAB"
+                            |> List.filterMap (\letter -> Theory.noteFromLetter letter accidental)
+                            |> List.map (\note -> option (NoteAnswer note) (Theory.noteName note))
+                    )
+                    [ 1, 0, -1 ]
+                )
+
+        NumberPad ->
+            div [ class "pad notes" ]
+                (List.map
+                    (\degree ->
+                        option (DegreeAnswer (DegreeQuestion.Number degree))
+                            (String.fromInt (Theory.degreeNumber degree))
+                    )
+                    Theory.scaleDegrees
+                )
+
+        NamePad { mode } ->
+            div [ class "pad names" ]
+                (List.map
+                    (\degree ->
+                        option (DegreeAnswer (DegreeQuestion.Name degree))
+                            (capitalize (Theory.degreeName mode degree))
+                    )
+                    Theory.scaleDegrees
+                )
+
+        PlacePad ->
+            text ""
+
+
+capitalize : String -> String
+capitalize string =
+    String.toUpper (String.left 1 string) ++ String.dropLeft 1 string
 
 
 viewOption : Phase -> Card -> Answer -> String -> Html Msg
@@ -456,7 +681,7 @@ viewOption phase card answer caption =
 -- SETTINGS
 
 
-viewSettings : Model -> Html Msg
+viewSettings : Model -> List (Html Msg)
 viewSettings { settings, labels } =
     let
         change toSettings =
@@ -484,38 +709,71 @@ viewSettings { settings, labels } =
                 , span [] [ text caption ]
                 ]
     in
-    section [ class "settings" ]
-        [ h2 [] [ text "What to practice" ]
-        , group "Relative keys"
-            [ toggle "Major to minor" settings.majorToMinor (change (\on s -> { s | majorToMinor = on }))
-            , toggle "Minor to major" settings.minorToMajor (change (\on s -> { s | minorToMajor = on }))
-            ]
-        , group "Scale degree questions"
-            [ toggle "Name the note" settings.degreeOfKey (change (\on s -> { s | degreeOfKey = on }))
-            , toggle "Name the key" settings.keyOfDegree (change (\on s -> { s | keyOfDegree = on }))
-            ]
-        , group "Scale degrees" (List.map degreeToggle Theory.allDegrees)
-        , group "Key signatures"
-            [ toggle "Key to signature" settings.signatureOfKey (change (\on s -> { s | signatureOfKey = on }))
-            , toggle "Signature to key" settings.keyOfSignature (change (\on s -> { s | keyOfSignature = on }))
-            ]
-        , group "Modes for degrees and signatures"
-            [ modeToggle "Major" Major
-            , modeToggle "Minor" Minor
-            ]
-        , group "Keys with"
-            [ limit 2 "Up to 2 sharps or flats"
-            , limit 4 "Up to 4"
-            , limit 6 "Up to 6"
-            ]
-        , group "Circle"
-            [ toggle "Show key names while answering" labels ShowLabels ]
+    [ group "Relative keys"
+        [ toggle "Major to minor" settings.majorToMinor (change (\on s -> { s | majorToMinor = on }))
+        , toggle "Minor to major" settings.minorToMajor (change (\on s -> { s | minorToMajor = on }))
         ]
+    , group "Scale degree questions"
+        [ toggle "Name the note" settings.degreeOfKey (change (\on s -> { s | degreeOfKey = on }))
+        , toggle "Name the key" settings.keyOfDegree (change (\on s -> { s | keyOfDegree = on }))
+        ]
+    , group "Scale degrees" (List.map degreeToggle Theory.allDegrees)
+    , group "Key signatures"
+        [ toggle "Key to signature" settings.signatureOfKey (change (\on s -> { s | signatureOfKey = on }))
+        , toggle "Signature to key" settings.keyOfSignature (change (\on s -> { s | keyOfSignature = on }))
+        ]
+    , group "Modes for degrees and signatures"
+        [ modeToggle "Major" Major
+        , modeToggle "Minor" Minor
+        ]
+    , group "Keys with"
+        [ limit 2 "Up to 2 sharps or flats"
+        , limit 4 "Up to 4"
+        , limit 6 "Up to 6"
+        ]
+    , group "Circle"
+        [ toggle "Show key names while answering" labels ShowLabels ]
+    ]
+
+
+viewDegreeSettings : Model -> List (Html Msg)
+viewDegreeSettings { degreeSettings, labels } =
+    let
+        change toSettings =
+            \on -> ChangeDegreeSettings (toSettings on)
+
+        modeToggle caption mode =
+            toggle caption
+                (List.member mode degreeSettings.modes)
+                (change (\on s -> { s | modes = setMember [ Major, Minor ] mode on s.modes }))
+    in
+    [ group "Names and numbers"
+        [ toggle "Number to name" degreeSettings.nameByNumber (change (\on s -> { s | nameByNumber = on }))
+        , toggle "Name to number" degreeSettings.numberByName (change (\on s -> { s | numberByName = on }))
+        ]
+    , group "Places on the circle"
+        [ toggle "Name to place" degreeSettings.placeByName (change (\on s -> { s | placeByName = on }))
+        , toggle "Place to name" degreeSettings.nameByPlace (change (\on s -> { s | nameByPlace = on }))
+        ]
+    , group "Fifths between degrees"
+        [ toggle "A fifth above" degreeSettings.fifthAbove (change (\on s -> { s | fifthAbove = on }))
+        , toggle "A fifth below" degreeSettings.fifthBelow (change (\on s -> { s | fifthBelow = on }))
+        ]
+    , group "Modes"
+        [ modeToggle "Major" Major
+        , modeToggle "Minor" Minor
+        ]
+    , group "Circle"
+        [ toggle "Show degree numbers while answering" labels ShowLabels ]
+    ]
 
 
 degreeCaption : Degree -> String
 degreeCaption degree =
     case degree of
+        Tonic ->
+            "Tonic (1)"
+
         Supertonic ->
             "Supertonic (2)"
 

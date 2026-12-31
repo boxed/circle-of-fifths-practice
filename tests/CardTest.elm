@@ -1,6 +1,7 @@
 module CardTest exposing (suite)
 
 import Card exposing (Answer(..), Card(..), Verdict(..))
+import DegreeQuestion
 import Expect
 import Set
 import Test exposing (Test, describe, test)
@@ -45,19 +46,25 @@ keys mode =
     List.range -6 6 |> List.map (Theory.keyFromSignature mode)
 
 
+degreesOnly : List Card
+degreesOnly =
+    List.map DegreesOnly (DegreeQuestion.deck DegreeQuestion.defaultSettings)
+
+
 everything : List Card
 everything =
-    Card.deck
-        { majorToMinor = True
-        , minorToMajor = True
-        , degrees = Theory.allDegrees
-        , degreeOfKey = True
-        , keyOfDegree = True
-        , signatureOfKey = True
-        , keyOfSignature = True
-        , modes = [ Major, Minor ]
-        , maxAccidentals = 6
-        }
+    degreesOnly
+        ++ Card.deck
+            { majorToMinor = True
+            , minorToMajor = True
+            , degrees = Theory.allDegrees
+            , degreeOfKey = True
+            , keyOfDegree = True
+            , signatureOfKey = True
+            , keyOfSignature = True
+            , modes = [ Major, Minor ]
+            , maxAccidentals = 6
+            }
 
 
 suite : Test
@@ -107,7 +114,7 @@ suite =
                                 NoteAnswer note ->
                                     note < -8 || note > 12
 
-                                SignatureAnswer _ ->
+                                _ ->
                                     False
                         )
                     |> Expect.equal []
@@ -120,4 +127,36 @@ suite =
             \_ ->
                 Card.isCorrect (KeyOfSignature { tonic = 6, mode = Major }) (NoteAnswer -6)
                     |> Expect.equal False
+        , test "degrees around the circle, from the subdominant in major and the submediant in minor" <|
+            \_ ->
+                [ ( Major, List.range -2 6 ), ( Minor, List.range -5 3 ) ]
+                    |> List.map
+                        (\( mode, hours ) ->
+                            List.map (Theory.degreeAtHour mode >> Maybe.map Theory.degreeNumber >> Maybe.withDefault 0) hours
+                        )
+                    |> Expect.equal [ [ 0, 4, 1, 5, 2, 6, 3, 7, 0 ], [ 0, 6, 3, 7, 4, 1, 5, 2, 0 ] ]
+        , test "fifths between degrees agree with the written-out scales" <|
+            \_ ->
+                -- A fifth up is four scale degrees up.
+                degreesOnly
+                    |> List.filterMap
+                        (\card ->
+                            case card of
+                                DegreesOnly ((DegreeQuestion.FifthFrom direction _ degree) as question) ->
+                                    Just
+                                        ( modBy 7 (Theory.degreeNumber (DegreeQuestion.target question) - Theory.degreeNumber degree)
+                                        , if direction == DegreeQuestion.Above then
+                                            4
+
+                                          else
+                                            3
+                                        )
+
+                                _ ->
+                                    Nothing
+                        )
+                    |> List.filter (\( actual, expected ) -> actual /= expected)
+                    |> Expect.equal []
+        , test "number of degree questions" <|
+            \_ -> List.length degreesOnly |> Expect.equal 62
         ]

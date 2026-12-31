@@ -23,6 +23,7 @@ notes on re-import rather than duplicate them.
 
 -}
 
+import DegreeQuestion
 import Theory exposing (Degree(..), Key, Mode(..), Note)
 
 
@@ -32,11 +33,13 @@ type Card
     | KeyOfDegree Degree Key
     | SignatureOfKey Key
     | KeyOfSignature Key
+    | DegreesOnly DegreeQuestion.Question
 
 
 type Answer
     = NoteAnswer Note
     | SignatureAnswer Int
+    | DegreeAnswer DegreeQuestion.Answer
 
 
 type Verdict
@@ -115,30 +118,25 @@ id card =
     let
         keyId key =
             Theory.noteId key.tonic ++ "-" ++ Theory.modeName key.mode
-
-        degreeId degree =
-            case degree of
-                Seventh ->
-                    "seventh"
-
-                _ ->
-                    Theory.degreeName Major degree
     in
     case card of
         Relative key ->
             "relative-of:" ++ keyId key
 
         DegreeOfKey degree key ->
-            degreeId degree ++ "-of:" ++ keyId key
+            Theory.degreeId degree ++ "-of:" ++ keyId key
 
         KeyOfDegree degree key ->
-            "key-by-" ++ degreeId degree ++ ":" ++ keyId key
+            "key-by-" ++ Theory.degreeId degree ++ ":" ++ keyId key
 
         SignatureOfKey key ->
             "signature-of:" ++ keyId key
 
         KeyOfSignature key ->
             "key-by-signature:" ++ keyId key
+
+        DegreesOnly question ->
+            DegreeQuestion.id question
 
 
 prompt : Card -> String
@@ -176,6 +174,9 @@ prompt card =
                 ++ signatureText (Theory.signature key)
                 ++ "?"
 
+        DegreesOnly question ->
+            DegreeQuestion.prompt question
+
 
 answer : Card -> Answer
 answer card =
@@ -194,6 +195,9 @@ answer card =
 
         KeyOfSignature key ->
             NoteAnswer key.tonic
+
+        DegreesOnly question ->
+            DegreeAnswer (DegreeQuestion.answer question)
 
 
 answerText : Card -> String
@@ -214,6 +218,9 @@ answerText card =
         KeyOfSignature key ->
             Theory.keyName key
 
+        DegreesOnly question ->
+            DegreeQuestion.answerText question
+
 
 {-| Why the answer is right, in terms of the circle.
 -}
@@ -226,10 +233,10 @@ explanation card =
                 ++ "."
 
         DegreeOfKey degree key ->
-            degreeRule degree key.mode
+            DegreeQuestion.rule degree key.mode
 
         KeyOfDegree degree key ->
-            degreeRule degree key.mode
+            DegreeQuestion.rule degree key.mode
 
         SignatureOfKey key ->
             signatureRule key
@@ -237,16 +244,8 @@ explanation card =
         KeyOfSignature key ->
             signatureRule key
 
-
-degreeRule : Degree -> Mode -> String
-degreeRule degree mode =
-    "The "
-        ++ Theory.degreeName mode degree
-        ++ " of a "
-        ++ Theory.modeName mode
-        ++ " key is "
-        ++ steps (Theory.degreeOffset mode degree)
-        ++ " from the tonic."
+        DegreesOnly question ->
+            DegreeQuestion.explanation question
 
 
 signatureRule : Key -> String
@@ -258,21 +257,10 @@ signatureRule key =
         count ->
             Theory.keyName key
                 ++ " is "
-                ++ steps count
+                ++ Theory.stepsText count
                 ++ " from the top: "
                 ++ String.join ", " (List.map Theory.noteName (Theory.signatureNotes count))
                 ++ "."
-
-
-steps : Int -> String
-steps offset =
-    plural (abs offset) "step"
-        ++ (if offset > 0 then
-                " clockwise"
-
-            else
-                " counterclockwise"
-           )
 
 
 signatureText : Int -> String

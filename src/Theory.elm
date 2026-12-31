@@ -4,8 +4,11 @@ module Theory exposing
     , Mode(..)
     , Note
     , allDegrees
+    , degreeAtHour
+    , degreeId
     , degreeName
     , degreeNote
+    , degreeNumber
     , degreeOffset
     , isEnharmonic
     , keyFromSignature
@@ -16,9 +19,11 @@ module Theory exposing
     , noteName
     , position
     , relative
+    , scaleDegrees
     , shortKeyName
     , signature
     , signatureNotes
+    , stepsText
     )
 
 {-| Notes are positions on the line of fifths: C is 0, each fifth up adds one
@@ -45,11 +50,11 @@ type alias Key =
     { tonic : Note, mode : Mode }
 
 
-{-| Scale degrees other than the tonic. In minor, these are the degrees of the
-natural minor scale.
+{-| In minor, these are the degrees of the natural minor scale.
 -}
 type Degree
-    = Supertonic
+    = Tonic
+    | Supertonic
     | Mediant
     | Subdominant
     | Dominant
@@ -57,9 +62,16 @@ type Degree
     | Seventh
 
 
+{-| Every degree but the tonic, which there is nothing to ask about.
+-}
 allDegrees : List Degree
 allDegrees =
     [ Supertonic, Mediant, Subdominant, Dominant, Submediant, Seventh ]
+
+
+scaleDegrees : List Degree
+scaleDegrees =
+    Tonic :: allDegrees
 
 
 
@@ -205,6 +217,9 @@ degreeNote degree key =
 degreeOffset : Mode -> Degree -> Int
 degreeOffset mode degree =
     case ( degree, mode ) of
+        ( Tonic, _ ) ->
+            0
+
         ( Supertonic, _ ) ->
             2
 
@@ -236,6 +251,9 @@ degreeOffset mode degree =
 degreeName : Mode -> Degree -> String
 degreeName mode degree =
     case degree of
+        Tonic ->
+            "tonic"
+
         Supertonic ->
             "supertonic"
 
@@ -258,3 +276,65 @@ degreeName mode degree =
 
                 Minor ->
                     "subtonic"
+
+
+{-| The same in major and minor, for stable identifiers.
+-}
+degreeId : Degree -> String
+degreeId degree =
+    case degree of
+        Seventh ->
+            "seventh"
+
+        _ ->
+            degreeName Major degree
+
+
+degreeNumber : Degree -> Int
+degreeNumber degree =
+    case degree of
+        Tonic ->
+            1
+
+        Supertonic ->
+            2
+
+        Mediant ->
+            3
+
+        Subdominant ->
+            4
+
+        Dominant ->
+            5
+
+        Submediant ->
+            6
+
+        Seventh ->
+            7
+
+
+{-| The degree a number of steps clockwise from the tonic, if it is in the scale.
+-}
+degreeAtHour : Mode -> Int -> Maybe Degree
+degreeAtHour mode hour =
+    scaleDegrees
+        |> List.filter (\degree -> modBy 12 (degreeOffset mode degree - hour) == 0)
+        |> List.head
+
+
+stepsText : Int -> String
+stepsText offset =
+    (if abs offset == 1 then
+        "1 step"
+
+     else
+        String.fromInt (abs offset) ++ " steps"
+    )
+        ++ (if offset > 0 then
+                " clockwise"
+
+            else
+                " counterclockwise"
+           )
