@@ -133,7 +133,7 @@ bareDegreeMark : ( String, String ) -> Mode -> Theory.Degree -> Mark
 bareDegreeMark colors mode degree =
     { position = modBy 12 (Theory.degreeOffset mode degree)
     , mode = mode
-    , label = String.fromInt (Theory.degreeNumber degree)
+    , label = Theory.numeral mode degree
     , colors = colors
     }
 
@@ -187,9 +187,8 @@ question card =
 
         DegreesOnly degreeQuestion ->
             let
-                tonics =
-                    DegreeQuestion.modes degreeQuestion
-                        |> List.map (\mode -> bareDegreeMark tonicColors mode Tonic)
+                tonic =
+                    bareDegreeMark tonicColors (DegreeQuestion.mode degreeQuestion) Tonic
             in
             case degreeQuestion of
                 NameByPlace mode degree ->
@@ -197,13 +196,13 @@ question card =
                         mark =
                             bareDegreeMark askedColors mode degree
                     in
-                    { mark | label = "?" } :: tonics
+                    [ { mark | label = "?" }, tonic ]
 
                 FifthFrom _ mode degree ->
-                    bareDegreeMark askedColors mode degree :: tonics
+                    [ bareDegreeMark askedColors mode degree, tonic ]
 
                 _ ->
-                    tonics
+                    [ tonic ]
 
 
 solution : Card -> List Mark
@@ -225,9 +224,10 @@ solution card =
             [ keyMark key ]
 
         DegreesOnly degreeQuestion ->
-            DegreeQuestion.modes degreeQuestion
-                |> List.map
-                    (\mode -> bareDegreeMark answerColors mode (DegreeQuestion.target degreeQuestion))
+            [ bareDegreeMark answerColors
+                (DegreeQuestion.mode degreeQuestion)
+                (DegreeQuestion.target degreeQuestion)
+            ]
 
 
 center : Bool -> Card -> Node
@@ -361,9 +361,9 @@ usualLabel : Card -> Mode -> Int -> String
 usualLabel card mode hour =
     case card of
         DegreesOnly degreeQuestion ->
-            if List.member mode (DegreeQuestion.modes degreeQuestion) then
+            if mode == DegreeQuestion.mode degreeQuestion then
                 Theory.degreeAtHour mode hour
-                    |> Maybe.map (Theory.degreeNumber >> String.fromInt)
+                    |> Maybe.map (Theory.numeral mode)
                     |> Maybe.withDefault ""
 
             else

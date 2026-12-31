@@ -158,5 +158,14 @@ suite =
                     |> List.filter (\( actual, expected ) -> actual /= expected)
                     |> Expect.equal []
         , test "number of degree questions" <|
-            \_ -> List.length degreesOnly |> Expect.equal 62
+            \_ -> List.length degreesOnly |> Expect.equal 72
+        , test "numerals around the circle" <|
+            \_ ->
+                [ ( Major, List.range -1 5 ), ( Minor, List.range -4 2 ) ]
+                    |> List.map
+                        (\( mode, hours ) ->
+                            List.filterMap (Theory.degreeAtHour mode >> Maybe.map (Theory.numeral mode)) hours
+                                |> String.join " "
+                        )
+                    |> Expect.equal [ "IV I V ii vi iii vii°", "VI III VII iv i v ii°" ]
         ]

@@ -9,7 +9,7 @@ module DegreeQuestion exposing
     , defaultSettings
     , explanation
     , id
-    , modes
+    , mode
     , prompt
     , rule
     , target
@@ -21,14 +21,11 @@ module DegreeQuestion exposing
 import Theory exposing (Degree(..), Mode(..))
 
 
-{-| Names and numbers are the same in major and minor except for the seventh, so
-those questions use Major for all other degrees.
--}
 type Question
     = NameByPlace Mode Degree
     | PlaceByName Mode Degree
-    | NameByNumber Mode Degree
-    | NumberByName Mode Degree
+    | NameByNumeral Mode Degree
+    | NumeralByName Mode Degree
     | FifthFrom Direction Mode Degree
 
 
@@ -39,7 +36,7 @@ type Direction
 
 type Answer
     = Name Degree
-    | Number Degree
+    | Numeral Degree
     | Place Int -- hour on the circle, with the tonic at the top
 
 
@@ -50,8 +47,8 @@ type Answer
 type alias Settings =
     { nameByPlace : Bool
     , placeByName : Bool
-    , nameByNumber : Bool
-    , numberByName : Bool
+    , nameByNumeral : Bool
+    , numeralByName : Bool
     , fifthAbove : Bool
     , fifthBelow : Bool
     , modes : List Mode
@@ -62,8 +59,8 @@ defaultSettings : Settings
 defaultSettings =
     { nameByPlace = True
     , placeByName = True
-    , nameByNumber = True
-    , numberByName = True
+    , nameByNumeral = True
+    , numeralByName = True
     , fifthAbove = True
     , fifthBelow = True
     , modes = [ Major, Minor ]
@@ -81,28 +78,20 @@ deck settings =
                 []
 
         inEachMode toQuestion =
-            List.concatMap (\mode -> List.map (toQuestion mode) Theory.allDegrees) settings.modes
-
-        named toQuestion =
-            if List.isEmpty settings.modes then
-                []
-
-            else
-                List.map (toQuestion Major) (List.filter ((/=) Seventh) Theory.allDegrees)
-                    ++ List.map (\mode -> toQuestion mode Seventh) settings.modes
+            List.concatMap (\m -> List.map (toQuestion m) Theory.allDegrees) settings.modes
 
         fifths direction =
             List.concatMap
-                (\mode ->
+                (\m ->
                     Theory.scaleDegrees
-                        |> List.filter (\degree -> fifthFrom direction mode degree /= Nothing)
-                        |> List.map (FifthFrom direction mode)
+                        |> List.filter (\degree -> fifthFrom direction m degree /= Nothing)
+                        |> List.map (FifthFrom direction m)
                 )
                 settings.modes
     in
     List.concat
-        [ when settings.nameByNumber (named NameByNumber)
-        , when settings.numberByName (named NumberByName)
+        [ when settings.nameByNumeral (inEachMode NameByNumeral)
+        , when settings.numeralByName (inEachMode NumeralByName)
         , when settings.placeByName (inEachMode PlaceByName)
         , when settings.nameByPlace (inEachMode NameByPlace)
         , when settings.fifthAbove (fifths Above)
@@ -113,9 +102,9 @@ deck settings =
 {-| Nothing if it would fall outside the scale.
 -}
 fifthFrom : Direction -> Mode -> Degree -> Maybe Degree
-fifthFrom direction mode degree =
-    Theory.degreeAtHour mode
-        (Theory.degreeOffset mode degree
+fifthFrom direction m degree =
+    Theory.degreeAtHour m
+        (Theory.degreeOffset m degree
             + (case direction of
                 Above ->
                     1
@@ -141,108 +130,96 @@ target question =
         PlaceByName _ degree ->
             degree
 
-        NameByNumber _ degree ->
+        NameByNumeral _ degree ->
             degree
 
-        NumberByName _ degree ->
+        NumeralByName _ degree ->
             degree
 
-        FifthFrom direction mode degree ->
+        FifthFrom direction m degree ->
             -- The deck only has questions with an answer.
-            fifthFrom direction mode degree |> Maybe.withDefault degree
+            fifthFrom direction m degree |> Maybe.withDefault degree
 
 
-{-| The modes a question applies to.
--}
-modes : Question -> List Mode
-modes question =
+mode : Question -> Mode
+mode question =
     case question of
-        NameByPlace mode _ ->
-            [ mode ]
+        NameByPlace m _ ->
+            m
 
-        PlaceByName mode _ ->
-            [ mode ]
+        PlaceByName m _ ->
+            m
 
-        NameByNumber mode degree ->
-            modesSharingName mode degree
+        NameByNumeral m _ ->
+            m
 
-        NumberByName mode degree ->
-            modesSharingName mode degree
+        NumeralByName m _ ->
+            m
 
-        FifthFrom _ mode _ ->
-            [ mode ]
-
-
-modesSharingName : Mode -> Degree -> List Mode
-modesSharingName mode degree =
-    if degree == Seventh then
-        [ mode ]
-
-    else
-        [ Major, Minor ]
+        FifthFrom _ m _ ->
+            m
 
 
 id : Question -> String
 id question =
     let
-        named kind mode degree =
-            "degrees/" ++ kind ++ ":" ++ Theory.modeName mode ++ "-" ++ Theory.degreeId degree
+        named kind m degree =
+            "degrees/" ++ kind ++ ":" ++ Theory.modeName m ++ "-" ++ Theory.degreeId degree
     in
     case question of
-        NameByPlace mode degree ->
-            named "name-by-place" mode degree
+        NameByPlace m degree ->
+            named "name-by-place" m degree
 
-        PlaceByName mode degree ->
-            named "place-by-name" mode degree
+        PlaceByName m degree ->
+            named "place-by-name" m degree
 
-        NameByNumber mode degree ->
-            named "name-by-number" mode degree
+        NameByNumeral m degree ->
+            named "name-by-number" m degree
 
-        NumberByName mode degree ->
-            named "number-by-name" mode degree
+        NumeralByName m degree ->
+            named "number-by-name" m degree
 
-        FifthFrom Above mode degree ->
-            named "fifth-above" mode degree
+        FifthFrom Above m degree ->
+            named "fifth-above" m degree
 
-        FifthFrom Below mode degree ->
-            named "fifth-below" mode degree
+        FifthFrom Below m degree ->
+            named "fifth-below" m degree
 
 
 prompt : Question -> String
 prompt question =
     case question of
-        NameByPlace mode degree ->
+        NameByPlace m degree ->
             "Which degree of a "
-                ++ Theory.modeName mode
+                ++ Theory.modeName m
                 ++ " key is "
-                ++ place mode degree
+                ++ place m degree
                 ++ " from the tonic?"
 
-        PlaceByName mode degree ->
+        PlaceByName m degree ->
             "Where is the "
-                ++ Theory.degreeName mode degree
+                ++ Theory.degreeName m degree
                 ++ " of a "
-                ++ Theory.modeName mode
+                ++ Theory.modeName m
                 ++ " key?"
 
-        NameByNumber mode degree ->
-            "What is the "
-                ++ ordinal degree
-                ++ " degree of a "
-                ++ (if degree == Seventh then
-                        Theory.modeName mode ++ " "
+        NameByNumeral m degree ->
+            "What is "
+                ++ Theory.numeral m degree
+                ++ " called in a "
+                ++ Theory.modeName m
+                ++ " key?"
 
-                    else
-                        ""
-                   )
-                ++ "scale called?"
+        NumeralByName m degree ->
+            "What is the numeral for the "
+                ++ Theory.degreeName m degree
+                ++ " of a "
+                ++ Theory.modeName m
+                ++ " key?"
 
-        NumberByName mode degree ->
-            "What number is the " ++ Theory.degreeName mode degree ++ "?"
-
-        FifthFrom direction mode degree ->
+        FifthFrom direction m degree ->
             "In a "
-                ++ Theory.modeName mode
+                ++ Theory.modeName m
                 ++ " key, which degree is a fifth "
                 ++ (case direction of
                         Above ->
@@ -252,18 +229,18 @@ prompt question =
                             "below"
                    )
                 ++ " the "
-                ++ Theory.degreeName mode degree
+                ++ Theory.degreeName m degree
                 ++ "?"
 
 
 answer : Question -> Answer
 answer question =
     case question of
-        PlaceByName mode degree ->
-            Place (modBy 12 (Theory.degreeOffset mode degree))
+        PlaceByName m degree ->
+            Place (modBy 12 (Theory.degreeOffset m degree))
 
-        NumberByName _ degree ->
-            Number degree
+        NumeralByName _ degree ->
+            Numeral degree
 
         _ ->
             Name (target question)
@@ -272,45 +249,45 @@ answer question =
 answerText : Question -> String
 answerText question =
     let
-        nameAndNumber mode =
-            Theory.degreeName mode (target question)
+        nameAndNumeral m =
+            Theory.degreeName m (target question)
                 ++ " ("
-                ++ String.fromInt (Theory.degreeNumber (target question))
+                ++ Theory.numeral m (target question)
                 ++ ")"
     in
     case question of
-        NameByPlace mode _ ->
-            nameAndNumber mode
+        NameByPlace m _ ->
+            nameAndNumeral m
 
-        PlaceByName mode degree ->
-            place mode degree
+        PlaceByName m degree ->
+            place m degree
 
-        NameByNumber mode degree ->
-            Theory.degreeName mode degree
+        NameByNumeral m degree ->
+            Theory.degreeName m degree
 
-        NumberByName _ degree ->
-            String.fromInt (Theory.degreeNumber degree)
+        NumeralByName m degree ->
+            Theory.numeral m degree
 
-        FifthFrom _ mode _ ->
-            nameAndNumber mode
+        FifthFrom _ m _ ->
+            nameAndNumeral m
 
 
 explanation : Question -> String
 explanation question =
     case question of
-        NameByPlace mode degree ->
-            compareModes mode degree
+        NameByPlace m degree ->
+            compareModes m degree
 
-        PlaceByName mode degree ->
-            compareModes mode degree
+        PlaceByName m degree ->
+            compareModes m degree
 
-        NameByNumber mode degree ->
-            whereItIs mode degree
+        NameByNumeral m degree ->
+            rule degree m
 
-        NumberByName mode degree ->
-            whereItIs mode degree
+        NumeralByName m degree ->
+            rule degree m
 
-        FifthFrom direction _ degree ->
+        FifthFrom direction m degree ->
             (case direction of
                 Above ->
                     "A fifth up is 1 step clockwise"
@@ -319,24 +296,24 @@ explanation question =
                     "A fifth down is 1 step counterclockwise"
             )
                 ++ ": "
-                ++ String.fromInt (Theory.degreeNumber degree)
+                ++ Theory.numeral m degree
                 ++ " to "
-                ++ String.fromInt (Theory.degreeNumber (target question))
+                ++ Theory.numeral m (target question)
                 ++ "."
 
 
 compareModes : Mode -> Degree -> String
-compareModes mode degree =
+compareModes m degree =
     let
         other =
-            case mode of
+            case m of
                 Major ->
                     Minor
 
                 Minor ->
                     Major
     in
-    if Theory.degreeOffset mode degree == Theory.degreeOffset other degree then
+    if Theory.degreeOffset m degree == Theory.degreeOffset other degree then
         "It is in the same place in " ++ Theory.modeName other ++ "."
 
     else
@@ -349,49 +326,17 @@ compareModes mode degree =
             ++ " instead."
 
 
-whereItIs : Mode -> Degree -> String
-whereItIs mode degree =
-    if degree == Seventh then
-        rule degree mode
-
-    else if Theory.degreeOffset Major degree == Theory.degreeOffset Minor degree then
-        "In both major and minor, it is " ++ place Major degree ++ " from the tonic."
-
-    else
-        "It is "
-            ++ place Major degree
-            ++ " in major, "
-            ++ place Minor degree
-            ++ " in minor."
-
-
 rule : Degree -> Mode -> String
-rule degree mode =
+rule degree m =
     "The "
-        ++ Theory.degreeName mode degree
+        ++ Theory.degreeName m degree
         ++ " of a "
-        ++ Theory.modeName mode
+        ++ Theory.modeName m
         ++ " key is "
-        ++ place mode degree
+        ++ place m degree
         ++ " from the tonic."
 
 
 place : Mode -> Degree -> String
-place mode degree =
-    Theory.stepsText (Theory.degreeOffset mode degree)
-
-
-ordinal : Degree -> String
-ordinal degree =
-    case Theory.degreeNumber degree of
-        1 ->
-            "1st"
-
-        2 ->
-            "2nd"
-
-        3 ->
-            "3rd"
-
-        n ->
-            String.fromInt n ++ "th"
+place m degree =
+    Theory.stepsText (Theory.degreeOffset m degree)

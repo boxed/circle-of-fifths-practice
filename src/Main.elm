@@ -277,7 +277,7 @@ type Pad
     = NotePad
     | SignaturePad
     | NamePad { mode : Mode, typeable : Bool }
-    | NumberPad
+    | NumeralPad Mode
     | PlacePad
 
 
@@ -299,11 +299,11 @@ cardPad card =
                 DegreeQuestion.PlaceByName _ _ ->
                     PlacePad
 
-                DegreeQuestion.NumberByName _ _ ->
-                    NumberPad
+                DegreeQuestion.NumeralByName mode _ ->
+                    NumeralPad mode
 
-                DegreeQuestion.NameByNumber mode _ ->
-                    -- Typing the number from the question would be cheating.
+                DegreeQuestion.NameByNumeral mode _ ->
+                    -- Typing the numeral from the question would be cheating.
                     NamePad { mode = mode, typeable = False }
 
                 DegreeQuestion.NameByPlace mode _ ->
@@ -329,7 +329,7 @@ typeInto card char draft =
                 SignaturePad ->
                     ( char >= '0' && char <= '6', True )
 
-                NumberPad ->
+                NumeralPad _ ->
                     ( char >= '1' && char <= '7', False )
 
                 NamePad { typeable } ->
@@ -382,8 +382,8 @@ draftAnswer card draft =
                 ( Nothing, _ ) ->
                     Nothing
 
-        NumberPad ->
-            Maybe.map (DegreeQuestion.Number >> DegreeAnswer) degree
+        NumeralPad _ ->
+            Maybe.map (DegreeQuestion.Numeral >> DegreeAnswer) degree
 
         NamePad _ ->
             Maybe.map (DegreeQuestion.Name >> DegreeAnswer) degree
@@ -555,18 +555,18 @@ hint card =
         SignaturePad ->
             "Or type it, like 3# or 2b, then press Enter."
 
-        NumberPad ->
-            "Or type it, then press Enter."
+        NumeralPad _ ->
+            "Or type it as a number, like 4, then press Enter."
 
         NamePad { typeable } ->
             if typeable then
-                "Or type its number, then press Enter."
+                "Or type its number, like 4, then press Enter."
 
             else
                 ""
 
         PlacePad ->
-            "Pick its slice on the circle, where 1 is the tonic. The arrow keys and Enter work too."
+            "Pick its slice on the circle, with the tonic at the top. The arrow keys and Enter work too."
 
 
 viewFeedback : Card -> Answer -> List (Html Msg)
@@ -619,12 +619,12 @@ viewPad phase card =
                     [ 1, 0, -1 ]
                 )
 
-        NumberPad ->
+        NumeralPad mode ->
             div [ class "pad notes" ]
                 (List.map
                     (\degree ->
-                        option (DegreeAnswer (DegreeQuestion.Number degree))
-                            (String.fromInt (Theory.degreeNumber degree))
+                        option (DegreeAnswer (DegreeQuestion.Numeral degree))
+                            (Theory.numeral mode degree)
                     )
                     Theory.scaleDegrees
                 )
@@ -747,9 +747,9 @@ viewDegreeSettings { degreeSettings, labels } =
                 (List.member mode degreeSettings.modes)
                 (change (\on s -> { s | modes = setMember [ Major, Minor ] mode on s.modes }))
     in
-    [ group "Names and numbers"
-        [ toggle "Number to name" degreeSettings.nameByNumber (change (\on s -> { s | nameByNumber = on }))
-        , toggle "Name to number" degreeSettings.numberByName (change (\on s -> { s | numberByName = on }))
+    [ group "Names and numerals"
+        [ toggle "Numeral to name" degreeSettings.nameByNumeral (change (\on s -> { s | nameByNumeral = on }))
+        , toggle "Name to numeral" degreeSettings.numeralByName (change (\on s -> { s | numeralByName = on }))
         ]
     , group "Places on the circle"
         [ toggle "Name to place" degreeSettings.placeByName (change (\on s -> { s | placeByName = on }))
@@ -764,7 +764,7 @@ viewDegreeSettings { degreeSettings, labels } =
         , modeToggle "Minor" Minor
         ]
     , group "Circle"
-        [ toggle "Show degree numbers while answering" labels ShowLabels ]
+        [ toggle "Show numerals while answering" labels ShowLabels ]
     ]
 
 
@@ -772,25 +772,25 @@ degreeCaption : Degree -> String
 degreeCaption degree =
     case degree of
         Tonic ->
-            "Tonic (1)"
+            "Tonic (I)"
 
         Supertonic ->
-            "Supertonic (2)"
+            "Supertonic (II)"
 
         Mediant ->
-            "Mediant (3)"
+            "Mediant (III)"
 
         Subdominant ->
-            "Subdominant (4)"
+            "Subdominant (IV)"
 
         Dominant ->
-            "Dominant (5)"
+            "Dominant (V)"
 
         Submediant ->
-            "Submediant (6)"
+            "Submediant (VI)"
 
         Seventh ->
-            "Leading tone / subtonic (7)"
+            "Leading tone / subtonic (VII)"
 
 
 {-| Add or remove an item, keeping the order of the full list.

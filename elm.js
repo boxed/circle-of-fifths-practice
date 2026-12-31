@@ -5370,7 +5370,7 @@ var $author$project$DegreeQuestion$FifthFrom = F3(
 	function (a, b, c) {
 		return {$: 4, a: a, b: b, c: c};
 	});
-var $author$project$DegreeQuestion$NameByNumber = F2(
+var $author$project$DegreeQuestion$NameByNumeral = F2(
 	function (a, b) {
 		return {$: 2, a: a, b: b};
 	});
@@ -5378,7 +5378,7 @@ var $author$project$DegreeQuestion$NameByPlace = F2(
 	function (a, b) {
 		return {$: 0, a: a, b: b};
 	});
-var $author$project$DegreeQuestion$NumberByName = F2(
+var $author$project$DegreeQuestion$NumeralByName = F2(
 	function (a, b) {
 		return {$: 3, a: a, b: b};
 	});
@@ -5386,9 +5386,9 @@ var $author$project$DegreeQuestion$PlaceByName = F2(
 	function (a, b) {
 		return {$: 1, a: a, b: b};
 	});
-var $author$project$Theory$Seventh = 6;
 var $author$project$Theory$Dominant = 4;
 var $author$project$Theory$Mediant = 2;
+var $author$project$Theory$Seventh = 6;
 var $author$project$Theory$Subdominant = 3;
 var $author$project$Theory$Submediant = 5;
 var $author$project$Theory$Supertonic = 1;
@@ -5479,11 +5479,11 @@ var $author$project$Theory$degreeAtHour = F2(
 				$author$project$Theory$scaleDegrees));
 	});
 var $author$project$DegreeQuestion$fifthFrom = F3(
-	function (direction, mode, degree) {
+	function (direction, m, degree) {
 		return A2(
 			$author$project$Theory$degreeAtHour,
-			mode,
-			A2($author$project$Theory$degreeOffset, mode, degree) + function () {
+			m,
+			A2($author$project$Theory$degreeOffset, m, degree) + function () {
 				if (!direction) {
 					return 1;
 				} else {
@@ -5491,42 +5491,19 @@ var $author$project$DegreeQuestion$fifthFrom = F3(
 				}
 			}());
 	});
-var $elm$core$List$isEmpty = function (xs) {
-	if (!xs.b) {
-		return true;
-	} else {
-		return false;
-	}
-};
 var $elm$core$Basics$neq = _Utils_notEqual;
 var $author$project$DegreeQuestion$deck = function (settings) {
 	var when = F2(
 		function (enabled, questions) {
 			return enabled ? questions : _List_Nil;
 		});
-	var named = function (toQuestion) {
-		return $elm$core$List$isEmpty(settings.aU) ? _List_Nil : _Utils_ap(
-			A2(
-				$elm$core$List$map,
-				toQuestion(0),
-				A2(
-					$elm$core$List$filter,
-					$elm$core$Basics$neq(6),
-					$author$project$Theory$allDegrees)),
-			A2(
-				$elm$core$List$map,
-				function (mode) {
-					return A2(toQuestion, mode, 6);
-				},
-				settings.aU));
-	};
 	var inEachMode = function (toQuestion) {
 		return A2(
 			$elm$core$List$concatMap,
-			function (mode) {
+			function (m) {
 				return A2(
 					$elm$core$List$map,
-					toQuestion(mode),
+					toQuestion(m),
 					$author$project$Theory$allDegrees);
 			},
 			settings.aU);
@@ -5534,15 +5511,15 @@ var $author$project$DegreeQuestion$deck = function (settings) {
 	var fifths = function (direction) {
 		return A2(
 			$elm$core$List$concatMap,
-			function (mode) {
+			function (m) {
 				return A2(
 					$elm$core$List$map,
-					A2($author$project$DegreeQuestion$FifthFrom, direction, mode),
+					A2($author$project$DegreeQuestion$FifthFrom, direction, m),
 					A2(
 						$elm$core$List$filter,
 						function (degree) {
 							return !_Utils_eq(
-								A3($author$project$DegreeQuestion$fifthFrom, direction, mode, degree),
+								A3($author$project$DegreeQuestion$fifthFrom, direction, m, degree),
 								$elm$core$Maybe$Nothing);
 						},
 						$author$project$Theory$scaleDegrees));
@@ -5555,11 +5532,11 @@ var $author$project$DegreeQuestion$deck = function (settings) {
 				A2(
 				when,
 				settings.aV,
-				named($author$project$DegreeQuestion$NameByNumber)),
+				inEachMode($author$project$DegreeQuestion$NameByNumeral)),
 				A2(
 				when,
 				settings.aY,
-				named($author$project$DegreeQuestion$NumberByName)),
+				inEachMode($author$project$DegreeQuestion$NumeralByName)),
 				A2(
 				when,
 				settings.a_,
@@ -6321,7 +6298,7 @@ var $author$project$DegreeQuestion$Name = function (a) {
 var $author$project$Card$NoteAnswer = function (a) {
 	return {$: 0, a: a};
 };
-var $author$project$DegreeQuestion$Number = function (a) {
+var $author$project$DegreeQuestion$Numeral = function (a) {
 	return {$: 1, a: a};
 };
 var $author$project$DegreeQuestion$Place = function (a) {
@@ -6343,7 +6320,9 @@ var $author$project$Main$NamePad = function (a) {
 	return {$: 2, a: a};
 };
 var $author$project$Main$NotePad = {$: 0};
-var $author$project$Main$NumberPad = {$: 3};
+var $author$project$Main$NumeralPad = function (a) {
+	return {$: 3, a: a};
+};
 var $author$project$Main$PlacePad = {$: 4};
 var $author$project$Main$SignaturePad = {$: 1};
 var $author$project$Main$cardPad = function (card) {
@@ -6356,7 +6335,8 @@ var $author$project$Main$cardPad = function (card) {
 				case 1:
 					return $author$project$Main$PlacePad;
 				case 3:
-					return $author$project$Main$NumberPad;
+					var mode = question.a;
+					return $author$project$Main$NumeralPad(mode);
 				case 2:
 					var mode = question.a;
 					return $author$project$Main$NamePad(
@@ -6481,7 +6461,7 @@ var $author$project$Main$draftAnswer = F2(
 			case 3:
 				return A2(
 					$elm$core$Maybe$map,
-					A2($elm$core$Basics$composeR, $author$project$DegreeQuestion$Number, $author$project$Card$DegreeAnswer),
+					A2($elm$core$Basics$composeR, $author$project$DegreeQuestion$Numeral, $author$project$Card$DegreeAnswer),
 					degree);
 			case 2:
 				return A2(
@@ -6543,27 +6523,27 @@ var $author$project$DegreeQuestion$target = function (question) {
 			return degree;
 		default:
 			var direction = question.a;
-			var mode = question.b;
+			var m = question.b;
 			var degree = question.c;
 			return A2(
 				$elm$core$Maybe$withDefault,
 				degree,
-				A3($author$project$DegreeQuestion$fifthFrom, direction, mode, degree));
+				A3($author$project$DegreeQuestion$fifthFrom, direction, m, degree));
 	}
 };
 var $author$project$DegreeQuestion$answer = function (question) {
 	switch (question.$) {
 		case 1:
-			var mode = question.a;
+			var m = question.a;
 			var degree = question.b;
 			return $author$project$DegreeQuestion$Place(
 				A2(
 					$elm$core$Basics$modBy,
 					12,
-					A2($author$project$Theory$degreeOffset, mode, degree)));
+					A2($author$project$Theory$degreeOffset, m, degree)));
 		case 3:
 			var degree = question.b;
-			return $author$project$DegreeQuestion$Number(degree);
+			return $author$project$DegreeQuestion$Numeral(degree);
 		default:
 			return $author$project$DegreeQuestion$Name(
 				$author$project$DegreeQuestion$target(question));
@@ -6649,6 +6629,13 @@ var $author$project$Card$isCorrect = F2(
 	function (card, given) {
 		return A2($author$project$Card$grade, card, given) !== 2;
 	});
+var $elm$core$List$isEmpty = function (xs) {
+	if (!xs.b) {
+		return true;
+	} else {
+		return false;
+	}
+};
 var $elm$core$Platform$Cmd$none = $elm$core$Platform$Cmd$batch(_List_Nil);
 var $elm$core$List$takeReverse = F3(
 	function (n, list, kept) {
@@ -7066,12 +7053,12 @@ var $author$project$Main$hint = function (card) {
 		case 1:
 			return 'Or type it, like 3# or 2b, then press Enter.';
 		case 3:
-			return 'Or type it, then press Enter.';
+			return 'Or type it as a number, like 4, then press Enter.';
 		case 2:
 			var typeable = _v0.a.as;
-			return typeable ? 'Or type its number, then press Enter.' : '';
+			return typeable ? 'Or type its number, like 4, then press Enter.' : '';
 		default:
-			return 'Pick its slice on the circle, where 1 is the tonic. The arrow keys and Enter work too.';
+			return 'Pick its slice on the circle, with the tonic at the top. The arrow keys and Enter work too.';
 	}
 };
 var $elm$html$Html$main_ = _VirtualDom_node('main');
@@ -7183,20 +7170,73 @@ var $author$project$Theory$noteName = $author$project$Theory$spell(
 var $author$project$Theory$keyName = function (key) {
 	return $author$project$Theory$noteName(key.aC) + ('\u00A0' + $author$project$Theory$modeName(key.J));
 };
-var $author$project$DegreeQuestion$ordinal = function (degree) {
-	var _v0 = $author$project$Theory$degreeNumber(degree);
-	switch (_v0) {
-		case 1:
-			return '1st';
-		case 2:
-			return '2nd';
-		case 3:
-			return '3rd';
-		default:
-			var n = _v0;
-			return $elm$core$String$fromInt(n) + 'th';
-	}
-};
+var $author$project$Theory$numeral = F2(
+	function (mode, degree) {
+		var _v0 = _Utils_Tuple2(mode, degree);
+		if (!_v0.a) {
+			switch (_v0.b) {
+				case 0:
+					var _v1 = _v0.a;
+					var _v2 = _v0.b;
+					return 'I';
+				case 1:
+					var _v3 = _v0.a;
+					var _v4 = _v0.b;
+					return 'ii';
+				case 2:
+					var _v5 = _v0.a;
+					var _v6 = _v0.b;
+					return 'iii';
+				case 3:
+					var _v7 = _v0.a;
+					var _v8 = _v0.b;
+					return 'IV';
+				case 4:
+					var _v9 = _v0.a;
+					var _v10 = _v0.b;
+					return 'V';
+				case 5:
+					var _v11 = _v0.a;
+					var _v12 = _v0.b;
+					return 'vi';
+				default:
+					var _v13 = _v0.a;
+					var _v14 = _v0.b;
+					return 'vii°';
+			}
+		} else {
+			switch (_v0.b) {
+				case 0:
+					var _v15 = _v0.a;
+					var _v16 = _v0.b;
+					return 'i';
+				case 1:
+					var _v17 = _v0.a;
+					var _v18 = _v0.b;
+					return 'ii°';
+				case 2:
+					var _v19 = _v0.a;
+					var _v20 = _v0.b;
+					return 'III';
+				case 3:
+					var _v21 = _v0.a;
+					var _v22 = _v0.b;
+					return 'iv';
+				case 4:
+					var _v23 = _v0.a;
+					var _v24 = _v0.b;
+					return 'v';
+				case 5:
+					var _v25 = _v0.a;
+					var _v26 = _v0.b;
+					return 'VI';
+				default:
+					var _v27 = _v0.a;
+					var _v28 = _v0.b;
+					return 'VII';
+			}
+		}
+	});
 var $author$project$Theory$stepsText = function (offset) {
 	return _Utils_ap(
 		($elm$core$Basics$abs(offset) === 1) ? '1 step' : ($elm$core$String$fromInt(
@@ -7204,39 +7244,39 @@ var $author$project$Theory$stepsText = function (offset) {
 		(offset > 0) ? ' clockwise' : ' counterclockwise');
 };
 var $author$project$DegreeQuestion$place = F2(
-	function (mode, degree) {
+	function (m, degree) {
 		return $author$project$Theory$stepsText(
-			A2($author$project$Theory$degreeOffset, mode, degree));
+			A2($author$project$Theory$degreeOffset, m, degree));
 	});
 var $author$project$DegreeQuestion$prompt = function (question) {
 	switch (question.$) {
 		case 0:
-			var mode = question.a;
+			var m = question.a;
 			var degree = question.b;
-			return 'Which degree of a ' + ($author$project$Theory$modeName(mode) + (' key is ' + (A2($author$project$DegreeQuestion$place, mode, degree) + ' from the tonic?')));
+			return 'Which degree of a ' + ($author$project$Theory$modeName(m) + (' key is ' + (A2($author$project$DegreeQuestion$place, m, degree) + ' from the tonic?')));
 		case 1:
-			var mode = question.a;
+			var m = question.a;
 			var degree = question.b;
-			return 'Where is the ' + (A2($author$project$Theory$degreeName, mode, degree) + (' of a ' + ($author$project$Theory$modeName(mode) + ' key?')));
+			return 'Where is the ' + (A2($author$project$Theory$degreeName, m, degree) + (' of a ' + ($author$project$Theory$modeName(m) + ' key?')));
 		case 2:
-			var mode = question.a;
+			var m = question.a;
 			var degree = question.b;
-			return 'What is the ' + ($author$project$DegreeQuestion$ordinal(degree) + (' degree of a ' + (((degree === 6) ? ($author$project$Theory$modeName(mode) + ' ') : '') + 'scale called?')));
+			return 'What is ' + (A2($author$project$Theory$numeral, m, degree) + (' called in a ' + ($author$project$Theory$modeName(m) + ' key?')));
 		case 3:
-			var mode = question.a;
+			var m = question.a;
 			var degree = question.b;
-			return 'What number is the ' + (A2($author$project$Theory$degreeName, mode, degree) + '?');
+			return 'What is the numeral for the ' + (A2($author$project$Theory$degreeName, m, degree) + (' of a ' + ($author$project$Theory$modeName(m) + ' key?')));
 		default:
 			var direction = question.a;
-			var mode = question.b;
+			var m = question.b;
 			var degree = question.c;
-			return 'In a ' + ($author$project$Theory$modeName(mode) + (' key, which degree is a fifth ' + (function () {
+			return 'In a ' + ($author$project$Theory$modeName(m) + (' key, which degree is a fifth ' + (function () {
 				if (!direction) {
 					return 'above';
 				} else {
 					return 'below';
 				}
-			}() + (' the ' + (A2($author$project$Theory$degreeName, mode, degree) + '?')))));
+			}() + (' the ' + (A2($author$project$Theory$degreeName, m, degree) + '?')))));
 	}
 };
 var $author$project$Card$plural = F2(
@@ -7369,8 +7409,7 @@ var $author$project$Circle$bareDegreeMark = F3(
 	function (colors, mode, degree) {
 		return {
 			aa: colors,
-			D: $elm$core$String$fromInt(
-				$author$project$Theory$degreeNumber(degree)),
+			D: A2($author$project$Theory$numeral, mode, degree),
 			J: mode,
 			ap: A2(
 				$elm$core$Basics$modBy,
@@ -7415,34 +7454,23 @@ var $author$project$Circle$keyMark = function (key) {
 		ap: $author$project$Theory$position(key)
 	};
 };
-var $author$project$DegreeQuestion$modesSharingName = F2(
-	function (mode, degree) {
-		return (degree === 6) ? _List_fromArray(
-			[mode]) : _List_fromArray(
-			[0, 1]);
-	});
-var $author$project$DegreeQuestion$modes = function (question) {
+var $author$project$DegreeQuestion$mode = function (question) {
 	switch (question.$) {
 		case 0:
-			var mode = question.a;
-			return _List_fromArray(
-				[mode]);
+			var m = question.a;
+			return m;
 		case 1:
-			var mode = question.a;
-			return _List_fromArray(
-				[mode]);
+			var m = question.a;
+			return m;
 		case 2:
-			var mode = question.a;
-			var degree = question.b;
-			return A2($author$project$DegreeQuestion$modesSharingName, mode, degree);
+			var m = question.a;
+			return m;
 		case 3:
-			var mode = question.a;
-			var degree = question.b;
-			return A2($author$project$DegreeQuestion$modesSharingName, mode, degree);
+			var m = question.a;
+			return m;
 		default:
-			var mode = question.b;
-			return _List_fromArray(
-				[mode]);
+			var m = question.b;
+			return m;
 	}
 };
 var $author$project$Circle$tonicColors = _Utils_Tuple2('#f6f1fb', '#1d1430');
@@ -7473,32 +7501,34 @@ var $author$project$Circle$question = function (card) {
 			return _List_Nil;
 		default:
 			var degreeQuestion = card.a;
-			var tonics = A2(
-				$elm$core$List$map,
-				function (mode) {
-					return A3($author$project$Circle$bareDegreeMark, $author$project$Circle$tonicColors, mode, 0);
-				},
-				$author$project$DegreeQuestion$modes(degreeQuestion));
+			var tonic = A3(
+				$author$project$Circle$bareDegreeMark,
+				$author$project$Circle$tonicColors,
+				$author$project$DegreeQuestion$mode(degreeQuestion),
+				0);
 			switch (degreeQuestion.$) {
 				case 0:
 					var mode = degreeQuestion.a;
 					var degree = degreeQuestion.b;
 					var mark = A3($author$project$Circle$bareDegreeMark, $author$project$Circle$askedColors, mode, degree);
-					return A2(
-						$elm$core$List$cons,
-						_Utils_update(
+					return _List_fromArray(
+						[
+							_Utils_update(
 							mark,
 							{D: '?'}),
-						tonics);
+							tonic
+						]);
 				case 4:
 					var mode = degreeQuestion.b;
 					var degree = degreeQuestion.c;
-					return A2(
-						$elm$core$List$cons,
-						A3($author$project$Circle$bareDegreeMark, $author$project$Circle$askedColors, mode, degree),
-						tonics);
+					return _List_fromArray(
+						[
+							A3($author$project$Circle$bareDegreeMark, $author$project$Circle$askedColors, mode, degree),
+							tonic
+						]);
 				default:
-					return tonics;
+					return _List_fromArray(
+						[tonic]);
 			}
 	}
 };
@@ -7721,16 +7751,14 @@ var $author$project$Circle$solution = function (card) {
 				]);
 		default:
 			var degreeQuestion = card.a;
-			return A2(
-				$elm$core$List$map,
-				function (mode) {
-					return A3(
-						$author$project$Circle$bareDegreeMark,
-						$author$project$Circle$answerColors,
-						mode,
-						$author$project$DegreeQuestion$target(degreeQuestion));
-				},
-				$author$project$DegreeQuestion$modes(degreeQuestion));
+			return _List_fromArray(
+				[
+					A3(
+					$author$project$Circle$bareDegreeMark,
+					$author$project$Circle$answerColors,
+					$author$project$DegreeQuestion$mode(degreeQuestion),
+					$author$project$DegreeQuestion$target(degreeQuestion))
+				]);
 	}
 };
 var $author$project$Circle$keyLabel = F2(
@@ -7741,49 +7769,18 @@ var $author$project$Circle$keyLabel = F2(
 		};
 		return (hour < 6) ? name(hour) : ((hour === 6) ? (name(6) + ('/' + name(-6))) : name(hour - 12));
 	});
-var $elm$core$List$any = F2(
-	function (isOkay, list) {
-		any:
-		while (true) {
-			if (!list.b) {
-				return false;
-			} else {
-				var x = list.a;
-				var xs = list.b;
-				if (isOkay(x)) {
-					return true;
-				} else {
-					var $temp$isOkay = isOkay,
-						$temp$list = xs;
-					isOkay = $temp$isOkay;
-					list = $temp$list;
-					continue any;
-				}
-			}
-		}
-	});
-var $elm$core$List$member = F2(
-	function (x, xs) {
-		return A2(
-			$elm$core$List$any,
-			function (a) {
-				return _Utils_eq(a, x);
-			},
-			xs);
-	});
 var $author$project$Circle$usualLabel = F3(
 	function (card, mode, hour) {
 		if (card.$ === 5) {
 			var degreeQuestion = card.a;
-			return A2(
-				$elm$core$List$member,
+			return _Utils_eq(
 				mode,
-				$author$project$DegreeQuestion$modes(degreeQuestion)) ? A2(
+				$author$project$DegreeQuestion$mode(degreeQuestion)) ? A2(
 				$elm$core$Maybe$withDefault,
 				'',
 				A2(
 					$elm$core$Maybe$map,
-					A2($elm$core$Basics$composeR, $author$project$Theory$degreeNumber, $elm$core$String$fromInt),
+					$author$project$Theory$numeral(mode),
 					A2($author$project$Theory$degreeAtHour, mode, hour))) : '';
 		} else {
 			return A2($author$project$Circle$keyLabel, mode, hour);
@@ -7926,33 +7923,34 @@ var $author$project$Circle$view = F2(
 	});
 var $author$project$Main$Next = {$: 2};
 var $author$project$DegreeQuestion$answerText = function (question) {
-	var nameAndNumber = function (mode) {
+	var nameAndNumeral = function (m) {
 		return A2(
 			$author$project$Theory$degreeName,
-			mode,
-			$author$project$DegreeQuestion$target(question)) + (' (' + ($elm$core$String$fromInt(
-			$author$project$Theory$degreeNumber(
-				$author$project$DegreeQuestion$target(question))) + ')'));
+			m,
+			$author$project$DegreeQuestion$target(question)) + (' (' + (A2(
+			$author$project$Theory$numeral,
+			m,
+			$author$project$DegreeQuestion$target(question)) + ')'));
 	};
 	switch (question.$) {
 		case 0:
-			var mode = question.a;
-			return nameAndNumber(mode);
+			var m = question.a;
+			return nameAndNumeral(m);
 		case 1:
-			var mode = question.a;
+			var m = question.a;
 			var degree = question.b;
-			return A2($author$project$DegreeQuestion$place, mode, degree);
+			return A2($author$project$DegreeQuestion$place, m, degree);
 		case 2:
-			var mode = question.a;
+			var m = question.a;
 			var degree = question.b;
-			return A2($author$project$Theory$degreeName, mode, degree);
+			return A2($author$project$Theory$degreeName, m, degree);
 		case 3:
+			var m = question.a;
 			var degree = question.b;
-			return $elm$core$String$fromInt(
-				$author$project$Theory$degreeNumber(degree));
+			return A2($author$project$Theory$numeral, m, degree);
 		default:
-			var mode = question.b;
-			return nameAndNumber(mode);
+			var m = question.b;
+			return nameAndNumeral(m);
 	}
 };
 var $author$project$Card$answerText = function (card) {
@@ -7983,48 +7981,43 @@ var $author$project$Card$answerText = function (card) {
 };
 var $elm$html$Html$button = _VirtualDom_node('button');
 var $author$project$DegreeQuestion$compareModes = F2(
-	function (mode, degree) {
+	function (m, degree) {
 		var other = function () {
-			if (!mode) {
+			if (!m) {
 				return 1;
 			} else {
 				return 0;
 			}
 		}();
 		return _Utils_eq(
-			A2($author$project$Theory$degreeOffset, mode, degree),
+			A2($author$project$Theory$degreeOffset, m, degree),
 			A2($author$project$Theory$degreeOffset, other, degree)) ? ('It is in the same place in ' + ($author$project$Theory$modeName(other) + '.')) : ('In ' + ($author$project$Theory$modeName(other) + (', the ' + (A2($author$project$Theory$degreeName, other, degree) + (' is ' + (A2($author$project$DegreeQuestion$place, other, degree) + ' instead.'))))));
 	});
 var $author$project$DegreeQuestion$rule = F2(
-	function (degree, mode) {
-		return 'The ' + (A2($author$project$Theory$degreeName, mode, degree) + (' of a ' + ($author$project$Theory$modeName(mode) + (' key is ' + (A2($author$project$DegreeQuestion$place, mode, degree) + ' from the tonic.')))));
-	});
-var $author$project$DegreeQuestion$whereItIs = F2(
-	function (mode, degree) {
-		return (degree === 6) ? A2($author$project$DegreeQuestion$rule, degree, mode) : (_Utils_eq(
-			A2($author$project$Theory$degreeOffset, 0, degree),
-			A2($author$project$Theory$degreeOffset, 1, degree)) ? ('In both major and minor, it is ' + (A2($author$project$DegreeQuestion$place, 0, degree) + ' from the tonic.')) : ('It is ' + (A2($author$project$DegreeQuestion$place, 0, degree) + (' in major, ' + (A2($author$project$DegreeQuestion$place, 1, degree) + ' in minor.')))));
+	function (degree, m) {
+		return 'The ' + (A2($author$project$Theory$degreeName, m, degree) + (' of a ' + ($author$project$Theory$modeName(m) + (' key is ' + (A2($author$project$DegreeQuestion$place, m, degree) + ' from the tonic.')))));
 	});
 var $author$project$DegreeQuestion$explanation = function (question) {
 	switch (question.$) {
 		case 0:
-			var mode = question.a;
+			var m = question.a;
 			var degree = question.b;
-			return A2($author$project$DegreeQuestion$compareModes, mode, degree);
+			return A2($author$project$DegreeQuestion$compareModes, m, degree);
 		case 1:
-			var mode = question.a;
+			var m = question.a;
 			var degree = question.b;
-			return A2($author$project$DegreeQuestion$compareModes, mode, degree);
+			return A2($author$project$DegreeQuestion$compareModes, m, degree);
 		case 2:
-			var mode = question.a;
+			var m = question.a;
 			var degree = question.b;
-			return A2($author$project$DegreeQuestion$whereItIs, mode, degree);
+			return A2($author$project$DegreeQuestion$rule, degree, m);
 		case 3:
-			var mode = question.a;
+			var m = question.a;
 			var degree = question.b;
-			return A2($author$project$DegreeQuestion$whereItIs, mode, degree);
+			return A2($author$project$DegreeQuestion$rule, degree, m);
 		default:
 			var direction = question.a;
+			var m = question.b;
 			var degree = question.c;
 			return function () {
 				if (!direction) {
@@ -8032,10 +8025,10 @@ var $author$project$DegreeQuestion$explanation = function (question) {
 				} else {
 					return 'A fifth down is 1 step counterclockwise';
 				}
-			}() + (': ' + ($elm$core$String$fromInt(
-				$author$project$Theory$degreeNumber(degree)) + (' to ' + ($elm$core$String$fromInt(
-				$author$project$Theory$degreeNumber(
-					$author$project$DegreeQuestion$target(question))) + '.'))));
+			}() + (': ' + (A2($author$project$Theory$numeral, m, degree) + (' to ' + (A2(
+				$author$project$Theory$numeral,
+				m,
+				$author$project$DegreeQuestion$target(question)) + '.'))));
 	}
 };
 var $author$project$Theory$signatureNotes = function (count) {
@@ -8278,6 +8271,7 @@ var $author$project$Main$viewPad = F2(
 						_List_fromArray(
 							[1, 0, -1])));
 			case 3:
+				var mode = _v0.a;
 				return A2(
 					$elm$html$Html$div,
 					_List_fromArray(
@@ -8290,9 +8284,8 @@ var $author$project$Main$viewPad = F2(
 							return A2(
 								option,
 								$author$project$Card$DegreeAnswer(
-									$author$project$DegreeQuestion$Number(degree)),
-								$elm$core$String$fromInt(
-									$author$project$Theory$degreeNumber(degree)));
+									$author$project$DegreeQuestion$Numeral(degree)),
+								A2($author$project$Theory$numeral, mode, degree));
 						},
 						$author$project$Theory$scaleDegrees));
 			case 2:
@@ -8445,6 +8438,36 @@ var $author$project$Main$group = F2(
 					toggles)
 				]));
 	});
+var $elm$core$List$any = F2(
+	function (isOkay, list) {
+		any:
+		while (true) {
+			if (!list.b) {
+				return false;
+			} else {
+				var x = list.a;
+				var xs = list.b;
+				if (isOkay(x)) {
+					return true;
+				} else {
+					var $temp$isOkay = isOkay,
+						$temp$list = xs;
+					isOkay = $temp$isOkay;
+					list = $temp$list;
+					continue any;
+				}
+			}
+		}
+	});
+var $elm$core$List$member = F2(
+	function (x, xs) {
+		return A2(
+			$elm$core$List$any,
+			function (a) {
+				return _Utils_eq(a, x);
+			},
+			xs);
+	});
 var $author$project$Main$setMember = F4(
 	function (all, item, on, current) {
 		return A2(
@@ -8533,12 +8556,12 @@ var $author$project$Main$viewDegreeSettings = function (_v0) {
 		[
 			A2(
 			$author$project$Main$group,
-			'Names and numbers',
+			'Names and numerals',
 			_List_fromArray(
 				[
 					A3(
 					$author$project$Main$toggle,
-					'Number to name',
+					'Numeral to name',
 					degreeSettings.aV,
 					change(
 						F2(
@@ -8549,7 +8572,7 @@ var $author$project$Main$viewDegreeSettings = function (_v0) {
 							}))),
 					A3(
 					$author$project$Main$toggle,
-					'Name to number',
+					'Name to numeral',
 					degreeSettings.aY,
 					change(
 						F2(
@@ -8628,7 +8651,7 @@ var $author$project$Main$viewDegreeSettings = function (_v0) {
 			'Circle',
 			_List_fromArray(
 				[
-					A3($author$project$Main$toggle, 'Show degree numbers while answering', labels, $author$project$Main$ShowLabels)
+					A3($author$project$Main$toggle, 'Show numerals while answering', labels, $author$project$Main$ShowLabels)
 				]))
 		]);
 };
@@ -8638,19 +8661,19 @@ var $author$project$Main$ChangeSettings = function (a) {
 var $author$project$Main$degreeCaption = function (degree) {
 	switch (degree) {
 		case 0:
-			return 'Tonic (1)';
+			return 'Tonic (I)';
 		case 1:
-			return 'Supertonic (2)';
+			return 'Supertonic (II)';
 		case 2:
-			return 'Mediant (3)';
+			return 'Mediant (III)';
 		case 3:
-			return 'Subdominant (4)';
+			return 'Subdominant (IV)';
 		case 4:
-			return 'Dominant (5)';
+			return 'Dominant (V)';
 		case 5:
-			return 'Submediant (6)';
+			return 'Submediant (VI)';
 		default:
-			return 'Leading tone / subtonic (7)';
+			return 'Leading tone / subtonic (VII)';
 	}
 };
 var $elm$html$Html$Attributes$name = $elm$html$Html$Attributes$stringProperty('name');

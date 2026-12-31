@@ -102,11 +102,11 @@ describe card =
             let
                 ( deck, kind ) =
                     case question of
-                        NameByNumber _ _ ->
-                            ( "1 Names and numbers", "number-to-name" )
+                        NameByNumeral _ _ ->
+                            ( "1 Names and numbers", "numeral-to-name" )
 
-                        NumberByName _ _ ->
-                            ( "1 Names and numbers", "name-to-number" )
+                        NumeralByName _ _ ->
+                            ( "1 Names and numbers", "name-to-numeral" )
 
                         PlaceByName _ _ ->
                             ( "2 Places on the circle", "name-to-place" )
@@ -122,9 +122,10 @@ describe card =
             in
             { deck = deck
             , tags =
-                kind
-                    :: degreeTag (DegreeQuestion.target question)
-                    :: List.map Theory.modeName (DegreeQuestion.modes question)
+                [ kind
+                , degreeTag (DegreeQuestion.target question)
+                , Theory.modeName (DegreeQuestion.mode question)
+                ]
             }
 
 

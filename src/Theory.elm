@@ -17,6 +17,7 @@ module Theory exposing
     , noteFromLetter
     , noteId
     , noteName
+    , numeral
     , position
     , relative
     , scaleDegrees
@@ -338,3 +339,51 @@ stepsText offset =
             else
                 " counterclockwise"
            )
+
+
+{-| Uppercase for a major triad, lowercase for minor and ° for diminished.
+-}
+numeral : Mode -> Degree -> String
+numeral mode degree =
+    case ( mode, degree ) of
+        ( Major, Tonic ) ->
+            "I"
+
+        ( Major, Supertonic ) ->
+            "ii"
+
+        ( Major, Mediant ) ->
+            "iii"
+
+        ( Major, Subdominant ) ->
+            "IV"
+
+        ( Major, Dominant ) ->
+            "V"
+
+        ( Major, Submediant ) ->
+            "vi"
+
+        ( Major, Seventh ) ->
+            "vii°"
+
+        ( Minor, Tonic ) ->
+            "i"
+
+        ( Minor, Supertonic ) ->
+            "ii°"
+
+        ( Minor, Mediant ) ->
+            "III"
+
+        ( Minor, Subdominant ) ->
+            "iv"
+
+        ( Minor, Dominant ) ->
+            "v"
+
+        ( Minor, Submediant ) ->
+            "VI"
+
+        ( Minor, Seventh ) ->
+            "VII"

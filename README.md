@@ -3,7 +3,7 @@
 Flashcards for the circle of fifths, in major and minor and in both directions:
 
 - **Notes and keys**: relative keys, scale degrees and key signatures
-- **Degrees only**: names, numbers, places on the circle and fifths between degrees, without naming any note
+- **Degrees only**: names, numerals, places on the circle and fifths between degrees, without naming any note
 
 **[Practice here](https://boxed.github.io/circle-of-fifths-practice/)**
 
